@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\LeadSource;
+use App\Enums\LeadStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Lead extends Model
+{
+    protected $fillable = [
+        'property_id', 'project_id', 'name', 'phone', 'message',
+        'source', 'status', 'notes', 'assigned_to',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'source' => LeadSource::class,
+            'status' => LeadStatus::class,
+        ];
+    }
+
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+}

@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Project;
+use App\Models\Property;
+use App\Models\User;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * اختبار دخاني (Smoke Test) لصفحات لوحة التحكم (Filament).
+ * يعمل على قاعدة البيانات المُعبّأة مسبقاً — يتخطى نفسه تلقائياً إذا كانت فارغة.
+ *
+ * للتشغيل على قاعدة بيانات MySQL المحلية:
+ *   $env:DB_CONNECTION='mysql'; $env:DB_PORT='3307'; $env:DB_DATABASE='aqar_office'; php artisan test --filter=AdminSmokeTest
+ */
+class AdminSmokeTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (! Schema::hasTable('users')) {
+            $this->markTestSkipped('قاعدة البيانات غير مهيأة (نفّذ php artisan migrate --seed أولاً).');
+        }
+
+        $admin = User::query()->where('email', 'admin@aqar.test')->first();
+
+        if (! $admin) {
+            $this->markTestSkipped('حساب المدير admin@aqar.test غير موجود (نفّذ php artisan db:seed).');
+        }
+
+        $this->actingAs($admin);
+    }
+
+    public function test_admin_panel_pages_render_successfully(): void
+    {
+        $property = Property::query()->firstOrFail();
+        $project = Project::query()->firstOrFail();
+
+        $urls = [
+            '/admin',
+            '/admin/properties',
+            '/admin/properties/create',
+            "/admin/properties/{$property->id}/edit",
+            '/admin/projects',
+            '/admin/projects/create',
+            "/admin/projects/{$project->id}/edit",
+            '/admin/governorates',
+            '/admin/areas',
+            '/admin/property-types',
+            '/admin/testimonials',
+            '/admin/leads',
+            '/admin/users',
+            '/admin/settings',
+        ];
+
+        foreach ($urls as $url) {
+            $response = $this->get($url);
+            $this->assertSame(200, $response->getStatusCode(), "فشل فتح الصفحة: {$url}");
+        }
+    }
+
+    public function test_admin_widgets_and_livewire_components_render(): void
+    {
+        $property = Property::query()->firstOrFail();
+        $project = Project::query()->firstOrFail();
+
+        foreach ([
+            \App\Filament\Widgets\StatsOverview::class,
+            \App\Filament\Widgets\ActivityChart::class,
+            \App\Filament\Widgets\LatestLeads::class,
+            \App\Filament\Widgets\TopProperties::class,
+        ] as $widget) {
+            \Livewire\Livewire::test($widget)->assertOk();
+        }
+
+        \Livewire\Livewire::test(\App\Filament\Resources\PropertyResource\Pages\EditProperty::class, ['record' => $property->getRouteKey()])->assertOk();
+        \Livewire\Livewire::test(\App\Filament\Resources\PropertyResource\Pages\ListProperties::class)->assertOk();
+        \Livewire\Livewire::test(\App\Filament\Resources\ProjectResource\Pages\EditProject::class, ['record' => $project->getRouteKey()])->assertOk();
+        \Livewire\Livewire::test(\App\Filament\Resources\LeadResource\Pages\ManageLeads::class)->assertOk();
+    }
+
+    public function test_create_property_through_filament_form_converts_image_and_generates_code(): void
+    {
+        $this->actingAs(User::query()->where('email', 'admin@aqar.test')->firstOrFail());
+
+        $title = 'عقار اختبار آلي '.now()->format('His');
+
+        \Livewire\Livewire::test(\App\Filament\Resources\PropertyResource\Pages\CreateProperty::class)
+            ->fillForm([
+                'title' => $title,
+                'listing_type' => 'sale',
+                'property_type_id' => \App\Models\PropertyType::query()->value('id'),
+                'status' => 'available',
+                'governorate_id' => \App\Models\Governorate::query()->value('id'),
+                'ownership_type' => 'green_tabo',
+                'currency' => 'USD',
+                'payment_method' => 'cash',
+                'elevator' => 'none',
+                'price' => null,
+                'new_images' => [\Illuminate\Http\UploadedFile::fake()->image('test.jpg', 900, 600)],
+                'new_tour_url' => 'https://kuula.co/share/example',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $property = Property::query()->where('title', $title)->first();
+
+        $this->assertNotNull($property, 'لم يُنشأ العقار من نموذج Filament');
+        $this->assertMatchesRegularExpression('/^AQ-\d+$/', $property->code);
+        $this->assertTrue($property->isPriceHidden());
+        $this->assertSame(1, $property->media()->where('type', 'image')->count());
+        $this->assertSame(1, $property->media()->where('type', 'tour')->count());
+        $this->assertStringEndsWith('.webp', (string) $property->media()->where('type', 'image')->value('path'));
+
+        // تنظيف: حذف العقار وملفاته
+        $property->delete();
+    }
+
+    public function test_agent_cannot_access_settings_or_users(): void
+    {
+        $agent = User::query()->where('email', 'agent@aqar.test')->firstOrFail();
+        $this->actingAs($agent);
+
+        $this->get('/admin/properties')->assertStatus(200);
+        $this->get('/admin/settings')->assertStatus(403);
+        $this->get('/admin/users')->assertStatus(403);
+    }
+}

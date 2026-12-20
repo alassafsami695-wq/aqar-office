@@ -6,11 +6,12 @@ use App\Enums\EventType;
 use App\Models\AnalyticsEvent;
 use App\Models\Project;
 use App\Models\Property;
+use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * تسجيل إحصائيات العقارات والمشاريع:
+ * تسجيل إحصائيات العقارات والمشاريع والسيارات:
  * المشاهدات (مع منع التكرار من نفس الزائر خلال 6 ساعات)، نقرات واتساب، نقرات الاتصال، المشاركة.
  */
 class EventTracker
@@ -18,7 +19,7 @@ class EventTracker
     /**
      * @return array{counted:bool,views_count:int,whatsapp_clicks:int,call_clicks:int,shares_count:int}
      */
-    public function track(Property|Project $model, Request $request): array
+    public function track(Property|Project|Vehicle $model, Request $request): array
     {
         /** @var EventType $type */
         $type = EventType::from((string) $request->input('type'));

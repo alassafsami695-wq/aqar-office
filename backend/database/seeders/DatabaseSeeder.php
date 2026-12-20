@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             TestimonialSeeder::class,
             ProjectSeeder::class,
             PropertySeeder::class,
+            VehicleBrandSeeder::class,
+            VehicleSeeder::class,
             DemoActivitySeeder::class,
         ]);
     }

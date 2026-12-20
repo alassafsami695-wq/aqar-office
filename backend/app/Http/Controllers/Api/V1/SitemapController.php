@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\Property;
+use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -38,10 +39,26 @@ class SitemapController extends Controller
                 'updated_at' => $p->updated_at?->toIso8601String(),
             ]);
 
+        $vehicles = Vehicle::query()
+            ->where('is_published', true)
+            ->where(function ($q) {
+                $q->where('is_archived', false)
+                    ->orWhere(fn ($q2) => $q2->where('status', 'sold')->where('is_archived', true));
+            })
+            ->orderByDesc('updated_at')
+            ->get(['code', 'slug', 'status', 'is_archived', 'updated_at'])
+            ->map(fn (Vehicle $v) => [
+                'code' => $v->code,
+                'slug' => $v->slug,
+                'is_archived' => (bool) $v->is_archived,
+                'updated_at' => $v->updated_at?->toIso8601String(),
+            ]);
+
         return response()->json([
             'data' => [
                 'properties' => $properties,
                 'projects' => $projects,
+                'vehicles' => $vehicles,
             ],
         ]);
     }

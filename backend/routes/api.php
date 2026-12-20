@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\PropertyController;
 use App\Http\Controllers\Api\V1\SiteController;
 use App\Http\Controllers\Api\V1\SitemapController;
 use App\Http\Controllers\Api\V1\TestimonialController;
+use App\Http\Controllers\Api\V1\VehicleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,6 +36,11 @@ Route::prefix('v1')->group(function () {
     Route::get('projects', [ProjectController::class, 'index'])->middleware('throttle:120,1,read');
     Route::get('projects/{slug}', [ProjectController::class, 'show'])->middleware('throttle:120,1,read');
     Route::post('projects/{slug}/events', [ProjectController::class, 'event'])->middleware('throttle:90,1,events');
+
+    // السيارات للبيع (جديد ومستعمل — كاش فقط)
+    Route::get('vehicles', [VehicleController::class, 'index'])->middleware('throttle:120,1,read');
+    Route::get('vehicles/{code}', [VehicleController::class, 'show'])->middleware('throttle:120,1,read');
+    Route::post('vehicles/{code}/events', [VehicleController::class, 'event'])->middleware('throttle:90,1,events');
 
     // العملاء المحتملون (نماذج التواصل)
     Route::post('leads', [LeadController::class, 'store'])->middleware('throttle:10,1,leads');

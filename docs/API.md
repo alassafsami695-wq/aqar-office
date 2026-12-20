@@ -64,6 +64,12 @@
       "price_periods": [{ "value": "monthly", "label": "شهرياً" }],
       "currencies": [{ "value": "USD", "label": "دولار أمريكي", "symbol": "$" }],
       "property_types": [{ "id": 1, "name_ar": "شقة", "slug": "apartment", "icon": "building" }],
+      "vehicle_brands": [{ "id": 1, "name_ar": "تويوتا", "slug": "toyota", "models": [{ "id": 1, "name_ar": "كورولا", "slug": "corolla" }] }],
+      "vehicle_conditions": [{ "value": "new", "label": "جديد" }, { "value": "used", "label": "مستعمل" }],
+      "vehicle_transmissions": [{ "value": "automatic", "label": "أوتوماتيك" }],
+      "vehicle_fuels": [{ "value": "gasoline", "label": "بنزين" }],
+      "vehicle_body_types": [{ "value": "sedan", "label": "سيدان" }],
+      "vehicle_years": [2024, 2023, 2022],
       "governorates": [
         {
           "id": 1, "name_ar": "دمشق", "slug": "damascus",
@@ -74,7 +80,8 @@
     },
     "stats": {
       "available_properties": 25, "sold_properties": 5, "archived_sold": 4,
-      "offplan_projects": 4, "governorates_count": 6, "years_experience": 18
+      "offplan_projects": 4, "governorates_count": 6, "years_experience": 18,
+      "available_cars": 9, "sold_cars": 2, "archived_sold_cars": 1
     }
   }
 }
@@ -95,6 +102,11 @@
 | `currency` | `USD` (دولار أمريكي)، `SYP` (ليرة سورية) |
 | `property_type` (slug) | `apartment`, `house`, `land`, `commercial`, `office`, `warehouse`, `farm`, `building`, `studio` |
 | `governorate` (slug) | `damascus`, `rif-dimashq`, `aleppo`, `homs`, `hama`, `latakia`, `tartus`, `idlib`, `deir-ez-zor`, `ar-raqqah`, `al-hasakah`, `daraa`, `as-suwayda`, `quneitra` |
+| `vehicle.condition` | `new` (جديد)، `used` (مستعمل) |
+| `vehicle.status` | `available` (متاح)، `reserved` (محجوز)، `sold` (مباع) |
+| `vehicle.transmission` | `automatic` (أوتوماتيك)، `manual` (عادي) |
+| `vehicle.fuel_type` | `gasoline` (بنزين)، `diesel` (مازوت/ديزل)، `hybrid` (هايبرد)، `electric` (كهربائي) |
+| `vehicle.body_type` | `sedan`, `suv`, `hatchback`, `pickup`, `van`, `coupe`, `convertible`, `wagon`, `truck`, `other` |
 
 ---
 
@@ -116,7 +128,8 @@
 {
   "data": {
     "properties": [{ "code": "AQ-1001", "slug": "…", "is_archived": false, "updated_at": "2026-…" }],
-    "projects": [{ "slug": "mshroaa-brg-alyasmyn-alskny", "updated_at": "2026-…" }]
+    "projects": [{ "slug": "mshroaa-brg-alyasmyn-alskny", "updated_at": "2026-…" }],
+    "vehicles": [{ "code": "CAR-1001", "slug": "…", "is_archived": false, "updated_at": "2026-…" }]
   }
 }
 ```
@@ -308,9 +321,79 @@ GET /api/v1/properties?listing_type=rent&governorate=damascus&area=al-shaalan&pe
 
 ---
 
-## 10) `POST /api/v1/leads`
+## 10) `GET /api/v1/vehicles`
 
-إرسال طلب تواصل / استفسار (نموذج التواصل، استفسار عقار، استفسار مشروع). الحد: 10 طلبات/دقيقة لكل IP.
+قائمة السيارات المعروضة للبيع (**جديد ومستعمل — كاش فقط**) مع فلاتر وترقيم صفحات. تظهر افتراضياً السيارات المنشورة غير المؤرشفة بحالة `available` أو `reserved`؛ استخدم `sold_archive=1` لعرض أرشيف السيارات المباعة، أو `ids=1,2` لجلب سيارات محددة.
+
+### معاملات الاستعلام
+
+| المعامل | النوع | الوصف |
+|---|---|---|
+| `q` | نص | بحث في العنوان، الكود، الوصف، اللون، العنوان، الماركة والموديل |
+| `brand` / `brand_id` | slug / رقم | الماركة |
+| `model` / `model_id` | slug / رقم | الموديل |
+| `condition` | enum | `new` / `used` |
+| `governorate` / `area` | slug | المحافظة / المنطقة |
+| `transmission` | enum | `automatic` / `manual` |
+| `fuel_type` | enum | `gasoline` / `diesel` / `hybrid` / `electric` |
+| `body_type` | enum | نوع الهيكل |
+| `currency` | enum | `USD` / `SYP` (تُطابق مع فلتر السعر) |
+| `min_price` / `max_price` | رقم | حدّا السعر؛ عند استخدامهما تُستثنى السيارات ذات السعر «عند التواصل» |
+| `min_mileage` / `max_mileage` | رقم | نطاق الممشى (كم) |
+| `year_from` / `year_to` | رقم | نطاق سنة الصنع |
+| `is_featured` / `negotiable` | 0/1 | تصفية حسب الإبراز أو قابلية التفاوض |
+| `sold_archive` | 0/1 | أرشيف السيارات المباعة والمؤرشفة |
+| `sort` | enum | `newest` (افتراضي)، `price_asc`، `price_desc`، `year_desc`، `year_asc`، `mileage_asc`، `mileage_desc`، `oldest` |
+| `page` / `per_page` | رقم | الترقيم (الحد الأقصى `per_page=48`) |
+
+### بنية بطاقة السيارة (`VehicleCardResource`)
+
+```json
+{
+  "id": 1, "code": "CAR-1001", "slug": "toyota-corolla-2022-carr-1001", "title": "تويوتا كورولا 2022 فل كامل",
+  "brand": { "id": 4, "name_ar": "تويوتا", "slug": "toyota" },
+  "vehicle_model": { "id": 13, "name_ar": "كورولا", "slug": "corolla" },
+  "year": 2022, "condition": "used", "condition_label": "مستعمل",
+  "status": "available", "status_label": "متاح", "is_sold": false,
+  "price": 21500, "price_formatted": "21,500 $", "price_hidden": false, "price_note": null,
+  "currency": "USD", "currency_label": "دولار أمريكي", "currency_symbol": "$", "negotiable": true,
+  "mileage": 38000, "transmission": "automatic", "transmission_label": "أوتوماتيك",
+  "fuel_type": "gasoline", "fuel_type_label": "بنزين", "body_type": "sedan", "body_type_label": "سيدان",
+  "engine_capacity": 1800, "color": "أبيض لؤلؤي",
+  "governorate": { "id": 1, "name_ar": "دمشق", "slug": "damascus" },
+  "area": { "id": 1, "name_ar": "المزة", "slug": "al-mazzeh" },
+  "address": "المزة — أوتستراد المزة", "latitude": null, "longitude": null,
+  "is_featured": true, "is_archived": false,
+  "cover": { "thumb": "/storage/vehicles/1/…_thumb.webp", "large": "/storage/vehicles/1/….webp" },
+  "images_count": 3, "views_count": 0, "created_at": "…", "published_at": "…"
+}
+```
+
+- السيارات ذات السعر المخفي تُعيد `"price": null` و`"price_hidden": true` و`"price_note": "السعر عند التواصل"`.
+
+### مثال
+
+```
+GET /api/v1/vehicles?brand=toyota&condition=used&sort=price_asc&per_page=12
+```
+
+---
+
+## 11) `GET /api/v1/vehicles/{code}`
+
+تفاصيل سيارة منشورة حسب الكود (مثل `CAR-1001`): نفس حقول البطاقة + `description` + `images` (مصفوفة صور WebP مع `is_cover`) + `similar` (حتى 4 سيارات مشابهة من المعروض حالياً).
+
+---
+
+## 12) `POST /api/v1/vehicles/{code}/events`
+
+تتبّع حدث على السيارة (`view`, `whatsapp_click`, `call_click`, `share`) بنفس آلية أحداث العقارات.
+
+---
+
+## 13) `POST /api/v1/leads`
+
+إرسال طلب تواصل / استفسار (نموذج التواصل، استفسار عقار، استفسار مشروع، استفسار سيارة). الحد: 10 طلبات/دقيقة لكل IP.
 
 **الجسم (JSON):**
 
@@ -321,7 +404,8 @@ GET /api/v1/properties?listing_type=rent&governorate=damascus&area=al-shaalan&pe
 | `message` | لا | نص حتى 2000 | تُزال وسوم HTML قبل الحفظ |
 | `property_code` | لا | موجود في `properties.code` | يربط الطلب بالعقار |
 | `project_slug` | لا | موجود في `projects.slug` | يربط الطلب بالمشروع |
-| `source` | لا | `contact_form` / `property_inquiry` / `project_inquiry` / `other` | إن غاب يُستنتج من `property_code` / `project_slug` |
+| `vehicle_code` | لا | موجود في `vehicles.code` | يربط الطلب بالسيارة (`vehicle_id`) |
+| `source` | لا | `contact_form` / `property_inquiry` / `project_inquiry` / `vehicle_inquiry` / `other` | إن غاب يُستنتج من `property_code` / `project_slug` / `vehicle_code` |
 | `website` | لا | نص حتى 255 | **Honeypot**: يجب أن يبقى فارغاً؛ إن امتلأ تُعاد استجابة نجاح وهمية دون حفظ |
 
 **الاستجابة (201):**
@@ -359,7 +443,7 @@ GET /api/v1/properties?listing_type=rent&governorate=damascus&area=al-shaalan&pe
 
 | الرمز | السبب |
 |---|---|
-| 404 | عقار/مشروع غير موجود أو غير منشور، أو مسار غير معروف |
+| 404 | عقار/مشروع/سيارة غير موجودة أو غير منشورة، أو مسار غير معروف |
 | 422 | فشل التحقق من المدخلات (انظر `errors`) |
 | 429 | تجاوز حد الطلبات (انظر `Retry-After`) |
 | 500 | خطأ خادم — راجع `backend/storage/logs/laravel.log` |

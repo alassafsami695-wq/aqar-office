@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Project;
 use App\Models\Property;
 use App\Models\User;
+use App\Models\Vehicle;
+use App\Models\VehicleBrand;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -38,6 +40,8 @@ class AdminSmokeTest extends TestCase
     {
         $property = Property::query()->firstOrFail();
         $project = Project::query()->firstOrFail();
+        $vehicle = Vehicle::query()->firstOrFail();
+        $brand = VehicleBrand::query()->firstOrFail();
 
         $urls = [
             '/admin',
@@ -47,6 +51,13 @@ class AdminSmokeTest extends TestCase
             '/admin/projects',
             '/admin/projects/create',
             "/admin/projects/{$project->id}/edit",
+            '/admin/vehicles',
+            '/admin/vehicles/create',
+            "/admin/vehicles/{$vehicle->id}/edit",
+            '/admin/vehicle-brands',
+            '/admin/vehicle-brands/create',
+            "/admin/vehicle-brands/{$brand->id}/edit",
+            '/admin/vehicle-models',
             '/admin/governorates',
             '/admin/areas',
             '/admin/property-types',
@@ -66,6 +77,7 @@ class AdminSmokeTest extends TestCase
     {
         $property = Property::query()->firstOrFail();
         $project = Project::query()->firstOrFail();
+        $vehicle = Vehicle::query()->firstOrFail();
 
         foreach ([
             \App\Filament\Widgets\StatsOverview::class,
@@ -79,6 +91,9 @@ class AdminSmokeTest extends TestCase
         \Livewire\Livewire::test(\App\Filament\Resources\PropertyResource\Pages\EditProperty::class, ['record' => $property->getRouteKey()])->assertOk();
         \Livewire\Livewire::test(\App\Filament\Resources\PropertyResource\Pages\ListProperties::class)->assertOk();
         \Livewire\Livewire::test(\App\Filament\Resources\ProjectResource\Pages\EditProject::class, ['record' => $project->getRouteKey()])->assertOk();
+        \Livewire\Livewire::test(\App\Filament\Resources\VehicleResource\Pages\ListVehicles::class)->assertOk();
+        \Livewire\Livewire::test(\App\Filament\Resources\VehicleResource\Pages\EditVehicle::class, ['record' => $vehicle->getRouteKey()])->assertOk();
+        \Livewire\Livewire::test(\App\Filament\Resources\VehicleBrandResource\Pages\ListVehicleBrands::class)->assertOk();
         \Livewire\Livewire::test(\App\Filament\Resources\LeadResource\Pages\ManageLeads::class)->assertOk();
     }
 
@@ -117,6 +132,41 @@ class AdminSmokeTest extends TestCase
 
         // تنظيف: حذف العقار وملفاته
         $property->delete();
+    }
+
+    public function test_create_vehicle_through_filament_form_converts_image_and_generates_code(): void
+    {
+        $this->actingAs(User::query()->where('email', 'admin@aqar.test')->firstOrFail());
+
+        $title = 'سيارة اختبار آلي '.now()->format('His');
+        $brand = VehicleBrand::query()->firstOrFail();
+
+        \Livewire\Livewire::test(\App\Filament\Resources\VehicleResource\Pages\CreateVehicle::class)
+            ->fillForm([
+                'title' => $title,
+                'vehicle_brand_id' => $brand->id,
+                'condition' => 'used',
+                'status' => 'available',
+                'year' => 2022,
+                'governorate_id' => \App\Models\Governorate::query()->value('id'),
+                'currency' => 'USD',
+                'price' => 12345,
+                'mileage' => 1000,
+                'new_images' => [\Illuminate\Http\UploadedFile::fake()->image('car-test.jpg', 900, 600)],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $vehicle = Vehicle::query()->where('title', $title)->first();
+
+        $this->assertNotNull($vehicle, 'لم تُنشأ السيارة من نموذج Filament');
+        $this->assertMatchesRegularExpression('/^CAR-\d+$/', $vehicle->code);
+        $this->assertSame(1, $vehicle->media()->where('type', 'image')->count());
+        $this->assertTrue((bool) $vehicle->media()->where('type', 'image')->value('is_cover'));
+        $this->assertStringEndsWith('.webp', (string) $vehicle->media()->where('type', 'image')->value('path'));
+
+        // تنظيف: حذف السيارة وملفاتها
+        $vehicle->delete();
     }
 
     public function test_agent_cannot_access_settings_or_users(): void

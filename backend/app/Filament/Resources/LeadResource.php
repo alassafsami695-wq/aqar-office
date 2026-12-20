@@ -45,7 +45,7 @@ class LeadResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['property', 'project', 'assignee']);
+        return parent::getEloquentQuery()->with(['property', 'project', 'vehicle', 'assignee']);
     }
 
     public static function form(Form $form): Form
@@ -59,7 +59,9 @@ class LeadResource extends Resource
                         ->label('العقار المطلوب')
                         ->content(fn (?Lead $record) => $record?->property
                             ? "{$record->property->title} ({$record->property->code})"
-                            : ($record?->project ? "مشروع: {$record->project->title}" : '—')),
+                            : ($record?->project
+                                ? "مشروع: {$record->project->title}"
+                                : ($record?->vehicle ? "سيارة: {$record->vehicle->title} ({$record->vehicle->code})" : '—'))),
                     Forms\Components\Placeholder::make('source_info')
                         ->label('المصدر')
                         ->content(fn (?Lead $record) => $record?->source?->label() ?? '—'),
@@ -129,6 +131,13 @@ class LeadResource extends Resource
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
+                Tables\Columns\TextColumn::make('vehicle.code')
+                    ->label('السيارة')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('—')
+                    ->toggleable(),
+
                 Tables\Columns\TextColumn::make('project.title')
                     ->label('المشروع')
                     ->limit(28)
@@ -196,6 +205,8 @@ class LeadResource extends Resource
                         $text = "مرحباً {$record->name}، معك مكتب العقارات بخصوص استفسارك";
                         if ($record->property) {
                             $text .= " عن العقار رقم {$record->property->code} ({$record->property->title})";
+                        } elseif ($record->vehicle) {
+                            $text .= " عن السيارة رقم {$record->vehicle->code} ({$record->vehicle->title})";
                         }
                         $text .= '. كيف يمكننا مساعدتك؟';
 

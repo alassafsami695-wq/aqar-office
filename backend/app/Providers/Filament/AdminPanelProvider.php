@@ -57,6 +57,7 @@ class AdminPanelProvider extends PanelProvider
             ->font('Cairo', url: 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap')
             ->navigationGroups([
                 'العقارات',
+                'السيارات',
                 'العملاء',
                 'الإعدادات',
             ])

@@ -9,6 +9,7 @@ use App\Http\Requests\Api\LeadRequest;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\Property;
+use App\Models\Vehicle;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -35,13 +36,18 @@ class LeadController extends Controller
             ? Project::query()->where('slug', $data['project_slug'])->first()
             : null;
 
+        $vehicle = ! empty($data['vehicle_code'])
+            ? Vehicle::query()->where('code', $data['vehicle_code'])->first()
+            : null;
+
         $source = isset($data['source'])
             ? (LeadSource::tryFrom($data['source']) ?? LeadSource::ContactForm)
-            : ($property ? LeadSource::PropertyInquiry : ($project ? LeadSource::ProjectInquiry : LeadSource::ContactForm));
+            : ($property ? LeadSource::PropertyInquiry : ($project ? LeadSource::ProjectInquiry : ($vehicle ? LeadSource::VehicleInquiry : LeadSource::ContactForm)));
 
         $lead = Lead::query()->create([
             'property_id' => $property?->id,
             'project_id' => $project?->id,
+            'vehicle_id' => $vehicle?->id,
             'name' => $data['name'] ?? null,
             'phone' => $data['phone'],
             'message' => isset($data['message']) ? strip_tags((string) $data['message']) : null,

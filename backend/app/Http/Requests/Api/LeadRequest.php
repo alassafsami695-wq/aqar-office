@@ -40,6 +40,7 @@ class LeadRequest extends FormRequest
             'message' => ['nullable', 'string', 'max:2000'],
             'property_code' => ['nullable', 'string', 'max:20', 'exists:properties,code'],
             'project_slug' => ['nullable', 'string', 'max:191', 'exists:projects,slug'],
+            'vehicle_code' => ['nullable', 'string', 'max:20', 'exists:vehicles,code'],
             'source' => ['nullable', 'string', Rule::in(LeadSource::values())],
             // مصيدة الروبوتات (Honeypot): يجب أن يبقى فارغاً
             'website' => ['nullable', 'string', 'max:255'],

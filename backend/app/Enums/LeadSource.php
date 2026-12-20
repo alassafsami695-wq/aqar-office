@@ -11,6 +11,7 @@ enum LeadSource: string implements HasLabel
     case ContactForm = 'contact_form';
     case PropertyInquiry = 'property_inquiry';
     case ProjectInquiry = 'project_inquiry';
+    case VehicleInquiry = 'vehicle_inquiry';
     case Other = 'other';
 
     public function label(): string
@@ -19,6 +20,7 @@ enum LeadSource: string implements HasLabel
             self::ContactForm => 'نموذج تواصل',
             self::PropertyInquiry => 'استفسار عن عقار',
             self::ProjectInquiry => 'استفسار عن مشروع',
+            self::VehicleInquiry => 'استفسار عن سيارة',
             self::Other => 'أخرى',
         };
     }

@@ -7,6 +7,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleBrand;
+use App\Support\Settings;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -167,6 +168,46 @@ class AdminSmokeTest extends TestCase
 
         // تنظيف: حذف السيارة وملفاتها
         $vehicle->delete();
+    }
+
+    public function test_office_owner_can_choose_default_currency_for_prices(): void
+    {
+        $original = Settings::defaultCurrency()->value;
+
+        try {
+            \Livewire\Livewire::test(\App\Filament\Pages\SettingsPage::class)
+                ->fillForm(['default_currency' => 'SYP'])
+                ->call('save')
+                ->assertHasNoFormErrors();
+
+            $this->assertSame('SYP', Settings::defaultCurrency()->value);
+
+            $title = 'سيارة اختبار عملة '.now()->format('His');
+
+            \Livewire\Livewire::test(\App\Filament\Resources\VehicleResource\Pages\CreateVehicle::class)
+                ->fillForm([
+                    'title' => $title,
+                    'vehicle_brand_id' => VehicleBrand::query()->value('id'),
+                    'condition' => 'used',
+                    'status' => 'available',
+                    'year' => 2023,
+                    'governorate_id' => \App\Models\Governorate::query()->value('id'),
+                    'price' => 125000000,
+                ])
+                ->call('create')
+                ->assertHasNoFormErrors();
+
+            $vehicle = Vehicle::query()->where('title', $title)->first();
+
+            $this->assertNotNull($vehicle, 'لم تُنشأ السيارة عند اختيار الليرة السورية كعملة افتراضية');
+            $this->assertSame('SYP', $vehicle->currency?->value);
+            $this->assertStringEndsWith('ل.س', (string) $vehicle->priceFormatted());
+
+            // تنظيف: حذف السيارة وإعادة العملة الافتراضية
+            $vehicle->delete();
+        } finally {
+            Settings::set('default_currency', $original);
+        }
     }
 
     public function test_agent_cannot_access_settings_or_users(): void

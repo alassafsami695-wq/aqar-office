@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Currency;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 
@@ -17,6 +18,9 @@ class Settings
         'office_logo' => null,
         'primary_color' => '#0b5d4e',
         'accent_color' => '#c8963e',
+
+        // العملة الافتراضية لأسعار العقارات والمشاريع والسيارات (يمكن تغييرها لكل إعلان على حدة)
+        'default_currency' => 'USD',
 
         // التواصل
         'phone_primary' => '+963 11 234 5678',
@@ -52,6 +56,8 @@ class Settings
     public const GROUPS = [
         'office_name' => 'brand', 'office_tagline' => 'brand', 'office_logo' => 'brand',
         'primary_color' => 'brand', 'accent_color' => 'brand',
+
+        'default_currency' => 'currency',
 
         'phone_primary' => 'contact', 'phone_secondary' => 'contact', 'whatsapp_number' => 'contact',
         'email' => 'contact', 'address_text' => 'contact', 'working_hours' => 'contact',
@@ -121,6 +127,13 @@ class Settings
         self::$loaded = null;
         Cache::forget('settings.map');
         Cache::forget('api.site.payload');
+        Cache::forget('api.site.payload.v2');
+    }
+
+    /** العملة الافتراضية التي اختارها صاحب المكتب (USD أو SYP). */
+    public static function defaultCurrency(): Currency
+    {
+        return Currency::tryFrom((string) self::get('default_currency', Currency::USD->value)) ?? Currency::USD;
     }
 
     /**
@@ -134,6 +147,7 @@ class Settings
 
         return [
             'office_name' => (string) $all['office_name'],
+            'default_currency' => self::defaultCurrency()->value,
             'office_tagline' => (string) $all['office_tagline'],
             'office_logo' => self::mediaUrl($all['office_logo'] ?? null),
             'primary_color' => (string) $all['primary_color'],

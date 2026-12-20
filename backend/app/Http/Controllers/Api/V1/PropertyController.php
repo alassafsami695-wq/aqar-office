@@ -16,6 +16,7 @@ use App\Http\Resources\Api\V1\PropertyCardResource;
 use App\Http\Resources\Api\V1\PropertyDetailResource;
 use App\Models\Property;
 use App\Services\EventTracker;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -169,10 +170,11 @@ class PropertyController extends Controller
 
         // السعر (اختياري): عند تمرير حد سعري نستبعد العقارات المخفية السعر ونطابق العملة
         if ($request->filled('min_price') || $request->filled('max_price')) {
-            $currency = strtoupper((string) $request->query('currency', 'USD'));
+            $defaultCurrency = Settings::defaultCurrency()->value;
+            $currency = strtoupper((string) $request->query('currency', $defaultCurrency));
 
             if (! in_array($currency, Currency::values(), true)) {
-                $currency = 'USD';
+                $currency = $defaultCurrency;
             }
 
             $query->whereNotNull('price')->where('currency', $currency);

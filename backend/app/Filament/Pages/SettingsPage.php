@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\Currency;
 use App\Services\ImageService;
 use App\Support\Settings;
 use Filament\Forms;
@@ -50,6 +51,7 @@ class SettingsPage extends Page implements HasForms
             'office_name' => $all['office_name'] ?? null,
             'office_tagline' => $all['office_tagline'] ?? null,
             'office_logo' => $all['office_logo'] ?? null,
+            'default_currency' => $all['default_currency'] ?? Currency::USD->value,
             'primary_color' => $all['primary_color'] ?? '#0b5d4e',
             'accent_color' => $all['accent_color'] ?? '#c8963e',
             'phone_primary' => $all['phone_primary'] ?? null,
@@ -128,6 +130,17 @@ class SettingsPage extends Page implements HasForms
                                     ->helperText(new HtmlString('رمز HEX بصيغة إنجليزية، مثال: <span dir="ltr">#f7d393</span>')),
                             ])
                             ->columns(2),
+
+                        Forms\Components\Tabs\Tab::make('العملة والأسعار')
+                            ->icon('heroicon-o-banknotes')
+                            ->schema([
+                                Forms\Components\ToggleButtons::make('default_currency')
+                                    ->label('العملة الافتراضية للأسعار')
+                                    ->options(Currency::optionsWithSymbol())
+                                    ->inline()
+                                    ->required()
+                                    ->helperText('تُقترح تلقائياً عند إضافة عقار أو مشروع أو سيارة جديدة، وتُستخدم كعملة افتراضية في فلترة الأسعار. يمكنك تغيير عملة أي إعلان على حدة من نموذجه (دولار أمريكي أو ليرة سورية).'),
+                            ]),
 
                         Forms\Components\Tabs\Tab::make('بيانات التواصل')
                             ->icon('heroicon-o-phone')
@@ -265,6 +278,7 @@ class SettingsPage extends Page implements HasForms
         }
 
         $state['office_logo'] = $newLogo;
+        $state['default_currency'] = Currency::tryFrom((string) ($state['default_currency'] ?? ''))?->value ?? Settings::defaultCurrency()->value;
         $state['whatsapp_number'] = preg_replace('/\D+/', '', (string) ($state['whatsapp_number'] ?? '')) ?: (string) Settings::get('whatsapp_number');
 
         Settings::setMany($state);

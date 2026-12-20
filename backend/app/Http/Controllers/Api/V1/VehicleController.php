@@ -14,6 +14,7 @@ use App\Http\Resources\Api\V1\VehicleCardResource;
 use App\Http\Resources\Api\V1\VehicleDetailResource;
 use App\Models\Vehicle;
 use App\Services\EventTracker;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -165,10 +166,11 @@ class VehicleController extends Controller
 
         // السعر: عند تمرير حد سعري نستبعد السيارات المخفية السعر ونطابق العملة
         if ($request->filled('min_price') || $request->filled('max_price')) {
-            $currency = strtoupper((string) $request->query('currency', 'USD'));
+            $defaultCurrency = Settings::defaultCurrency()->value;
+            $currency = strtoupper((string) $request->query('currency', $defaultCurrency));
 
             if (! in_array($currency, Currency::values(), true)) {
-                $currency = 'USD';
+                $currency = $defaultCurrency;
             }
 
             $query->whereNotNull('price')->where('currency', $currency);

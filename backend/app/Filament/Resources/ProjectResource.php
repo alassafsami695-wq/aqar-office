@@ -11,6 +11,7 @@ use App\Models\Area;
 use App\Models\Governorate;
 use App\Models\Project;
 use App\Models\PropertyMedia;
+use App\Support\Settings;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -149,13 +150,17 @@ class ProjectResource extends Resource
                                             ->numeric()
                                             ->minValue(0)
                                             ->step('0.01')
-                                            ->placeholder('اتركه فارغاً لإخفاء السعر'),
+                                            ->placeholder('اتركه فارغاً لإخفاء السعر')
+                                            ->suffix(fn (Get $get) => Currency::tryFrom((string) $get('currency'))?->symbol() ?? Currency::USD->symbol()),
 
-                                        Forms\Components\Select::make('currency')
-                                            ->label('العملة')
-                                            ->options(Currency::options())
-                                            ->default(Currency::USD->value)
-                                            ->required(),
+                                        Forms\Components\ToggleButtons::make('currency')
+                                            ->label('عملة السعر')
+                                            ->options(Currency::optionsWithSymbol())
+                                            ->inline()
+                                            ->live()
+                                            ->default(fn () => Settings::defaultCurrency()->value)
+                                            ->required()
+                                            ->helperText('اختر دولار أمريكي أو ليرة سورية.'),
 
                                         Forms\Components\TextInput::make('down_payment_percent')
                                             ->label('الدفعة الأولى (%)')

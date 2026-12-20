@@ -38,6 +38,7 @@
   "data": {
     "settings": {
       "office_name": "مكتب الشام العقاري",
+      "default_currency": "USD",
       "office_tagline": "…",
       "office_logo": null,
       "primary_color": "#0b5d4e",

@@ -17,6 +17,7 @@ use App\Models\Area;
 use App\Models\Governorate;
 use App\Models\Property;
 use App\Models\PropertyType;
+use App\Support\Settings;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -197,13 +198,17 @@ class PropertyResource extends Resource
                                             ->minValue(0)
                                             ->step('0.01')
                                             ->nullable()
-                                            ->placeholder('اتركه فارغاً لإخفاء السعر'),
+                                            ->placeholder('اتركه فارغاً لإخفاء السعر')
+                                            ->suffix(fn (Get $get) => Currency::tryFrom((string) $get('currency'))?->symbol() ?? Currency::USD->symbol()),
 
-                                        Forms\Components\Select::make('currency')
-                                            ->label('العملة')
-                                            ->options(Currency::options())
-                                            ->default(Currency::USD->value)
-                                            ->required(),
+                                        Forms\Components\ToggleButtons::make('currency')
+                                            ->label('عملة السعر')
+                                            ->options(Currency::optionsWithSymbol())
+                                            ->inline()
+                                            ->live()
+                                            ->default(fn () => Settings::defaultCurrency()->value)
+                                            ->required()
+                                            ->helperText('اختر دولار أمريكي أو ليرة سورية.'),
 
                                         Forms\Components\Select::make('price_period')
                                             ->label('فترة الدفع (للإيجار فقط)')

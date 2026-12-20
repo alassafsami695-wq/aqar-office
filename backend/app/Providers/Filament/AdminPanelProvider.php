@@ -64,9 +64,6 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->widgets([
-                Widgets\AccountWidget::class,
-            ])
             ->userMenuItems([
                 'visit_site' => MenuItem::make()
                     ->label('زيارة الموقع')

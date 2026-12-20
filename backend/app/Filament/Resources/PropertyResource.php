@@ -25,7 +25,9 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class PropertyResource extends Resource
 {
@@ -590,7 +592,34 @@ class PropertyResource extends Resource
 
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
+            ])
+            ->emptyStateHeading('لا توجد عقارات بعد')
+            ->emptyStateDescription('أضف أول عقار ليظهر في الموقع وفي قوائم لوحة التحكم.')
+            ->emptyStateIcon('heroicon-o-building-office-2')
+            ->emptyStateActions([
+                Tables\Actions\CreateAction::make()
+                    ->label('إضافة عقار جديد')
+                    ->icon('heroicon-m-plus'),
             ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['title', 'code', 'address'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string | Htmlable
+    {
+        return $record->title.' — '.$record->code;
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return [
+            'النوع' => $record->propertyType?->name_ar ?? '—',
+            'الحالة' => $record->status?->label() ?? '—',
+            'المنطقة' => $record->area?->name_ar ?? $record->governorate?->name_ar ?? '—',
+        ];
     }
 
     public static function getRelations(): array

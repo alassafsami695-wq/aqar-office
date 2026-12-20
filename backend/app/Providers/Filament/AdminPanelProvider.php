@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Dashboard;
 use App\Support\Settings;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -38,8 +39,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             ->profile()
-            // تصميم فاتح متناسق مع هوية الموقع (ألوان اللوحة الأساسية تُشتق من إعدادات الموقع)
-            ->darkMode(false)
+            // الوضع الفاتح هو الافتراضي، مع إمكانية التبديل للوضع الداكن من قائمة المستخدم
+            ->darkMode(true)
+            ->defaultThemeMode(ThemeMode::Light)
             ->brandName(fn () => (string) Settings::get('office_name', 'لوحة تحكم المكتب'))
             ->brandLogo(fn () => Settings::mediaUrl(Settings::get('office_logo')) ?: null)
             ->brandLogoHeight('2.25rem')
@@ -72,6 +74,9 @@ class AdminPanelProvider extends PanelProvider
                     ->openUrlInNewTab(),
             ])
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.theme'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.partials.head'))
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => view('filament.partials.topbar-actions'))
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn () => view('filament.partials.scripts'))
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.partials.sidebar-footer'))
             ->middleware([
                 EncryptCookies::class,

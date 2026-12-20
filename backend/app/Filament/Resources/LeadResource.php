@@ -11,7 +11,9 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class LeadResource extends Resource
 {
@@ -228,6 +230,25 @@ class LeadResource extends Resource
             ->emptyStateHeading('لا يوجد عملاء محتملون بعد')
             ->emptyStateDescription('ستظهر هنا طلبات التواصل الواردة من نماذج الموقع (اتصل بنا / استفسار عن عقار / استفسار عن مشروع).')
             ->emptyStateIcon('heroicon-o-user-group');
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'phone', 'message'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string | Htmlable
+    {
+        return $record->name.' — '.$record->phone;
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return [
+            'الحالة' => $record->status?->label() ?? '—',
+            'المصدر' => $record->source?->label() ?? '—',
+            'التاريخ' => $record->created_at?->locale('ar')->translatedFormat('j F Y') ?? '—',
+        ];
     }
 
     public static function getPages(): array

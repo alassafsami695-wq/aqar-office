@@ -5,13 +5,29 @@
         $greeting = $hour < 12 ? 'صباح الخير' : 'مساء الخير';
         $officeName = (string) \App\Support\Settings::get('office_name', 'مكتبك العقاري');
         $dateLabel = now()->locale('ar')->translatedFormat('l، j F Y');
+        $listedCount = \App\Models\Property::query()->listed()->count();
+        $newLeadsCount = \App\Models\Lead::query()->where('status', \App\Enums\LeadStatus::New)->count();
     @endphp
 
     <section class="aq-dashboard-hero">
         <div class="aq-dashboard-hero-content">
-            <span class="aq-dashboard-eyebrow">{{ $officeName }} • لوحة التحكم</span>
+            <span class="aq-dashboard-eyebrow">
+                <span class="aq-dashboard-eyebrow-dot" aria-hidden="true"></span>
+                {{ $officeName }} • لوحة التحكم
+            </span>
             <h2>{{ $greeting }}، {{ $user?->name ?? 'بك' }} 👋</h2>
             <p>نظرة سريعة على أداء موقعك اليوم — {{ $dateLabel }}</p>
+
+            <div class="aq-dashboard-hero-chips">
+                <span class="aq-hero-chip">
+                    <x-filament::icon icon="heroicon-m-building-office-2" class="aq-hero-chip-icon" />
+                    {{ number_format($listedCount) }} عقار معروض
+                </span>
+                <span class="aq-hero-chip">
+                    <x-filament::icon icon="heroicon-m-user-group" class="aq-hero-chip-icon aq-hero-chip-icon--accent" />
+                    {{ number_format($newLeadsCount) }} عميل جديد بانتظار المتابعة
+                </span>
+            </div>
         </div>
 
         <div class="aq-dashboard-hero-actions">

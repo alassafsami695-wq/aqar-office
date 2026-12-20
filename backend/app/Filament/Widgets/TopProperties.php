@@ -9,6 +9,8 @@ use Filament\Widgets\TableWidget;
 
 class TopProperties extends TableWidget
 {
+    protected static bool $isLazy = false;
+
     protected static ?string $heading = 'العقارات الأكثر مشاهدة وتفاعلاً';
 
     protected static ?int $sort = 4;

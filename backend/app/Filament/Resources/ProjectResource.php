@@ -18,7 +18,9 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ProjectResource extends Resource
 {
@@ -299,7 +301,34 @@ class ProjectResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
+            ])
+            ->emptyStateHeading('لا توجد مشاريع بعد')
+            ->emptyStateDescription('أضف أول مشروع ليظهر في قسم المشاريع على الموقع.')
+            ->emptyStateIcon('heroicon-o-building-library')
+            ->emptyStateActions([
+                Tables\Actions\CreateAction::make()
+                    ->label('إضافة مشروع جديد')
+                    ->icon('heroicon-m-plus'),
             ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['title', 'developer', 'address'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string | Htmlable
+    {
+        return $record->title;
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return [
+            'المطور' => filled($record->developer) ? $record->developer : '—',
+            'الحالة' => $record->status?->label() ?? '—',
+            'المنطقة' => $record->area?->name_ar ?? $record->governorate?->name_ar ?? '—',
+        ];
     }
 
     public static function getRelations(): array

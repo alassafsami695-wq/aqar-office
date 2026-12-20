@@ -11,6 +11,8 @@ use Filament\Widgets\TableWidget;
 
 class LatestLeads extends TableWidget
 {
+    protected static bool $isLazy = false;
+
     protected static ?string $heading = 'أحدث العملاء المحتملين';
 
     protected static ?int $sort = 3;

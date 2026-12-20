@@ -10,6 +10,7 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\HtmlString;
 
 /**
  * إعدادات هوية المكتب وبيانات التواصل ونصوص الموقع.
@@ -106,11 +107,25 @@ class SettingsPage extends Page implements HasForms
 
                                 Forms\Components\ColorPicker::make('primary_color')
                                     ->label('اللون الأساسي')
-                                    ->required(),
+                                    ->required()
+                                    ->extraInputAttributes([
+                                        'dir' => 'ltr',
+                                        'lang' => 'en',
+                                        'spellcheck' => 'false',
+                                        'style' => 'direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em;',
+                                    ])
+                                    ->helperText(new HtmlString('رمز HEX بصيغة إنجليزية، مثال: <span dir="ltr">#1e2754</span>')),
 
                                 Forms\Components\ColorPicker::make('accent_color')
                                     ->label('اللون الثانوي (الذهبي)')
-                                    ->required(),
+                                    ->required()
+                                    ->extraInputAttributes([
+                                        'dir' => 'ltr',
+                                        'lang' => 'en',
+                                        'spellcheck' => 'false',
+                                        'style' => 'direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em;',
+                                    ])
+                                    ->helperText(new HtmlString('رمز HEX بصيغة إنجليزية، مثال: <span dir="ltr">#f7d393</span>')),
                             ])
                             ->columns(2),
 

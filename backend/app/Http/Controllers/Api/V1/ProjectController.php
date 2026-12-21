@@ -11,7 +11,7 @@ use App\Services\EventTracker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-
+// FUCK SAMIiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
 class ProjectController extends Controller
 {
     /**
@@ -28,7 +28,7 @@ class ProjectController extends Controller
 
         if ($request->filled('governorate')) {
             $gov = (string) $request->query('governorate');
-            $query->whereHas('governorate', fn ($q) => is_numeric($gov) ? $q->where('id', (int) $gov) : $q->where('slug', $gov));
+            $query->whereHas('governorate', fn($q) => is_numeric($gov) ? $q->where('id', (int) $gov) : $q->where('slug', $gov));
         }
 
         $query->orderByDesc('is_featured')

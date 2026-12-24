@@ -33,7 +33,7 @@ class MediaRelationManager extends RelationManager
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
             ->columns([
-                Tables\Columns\ImageColumn::make('preview')
+                \App\Filament\Columns\MediaImageColumn::make('preview')
                     ->label('معاينة')
                     ->getStateUsing(fn (PropertyMedia $record) => in_array($record->type, [MediaType::Image, MediaType::Blueprint], true) ? $record->thumbUrl() : null)
                     ->height(56)

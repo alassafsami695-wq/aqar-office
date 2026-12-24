@@ -18,6 +18,8 @@ class Settings
         'office_logo' => null,
         'primary_color' => '#0b5d4e',
         'accent_color' => '#c8963e',
+        'background_color' => '#f7f4ee',
+        'dark_background_color' => '#101918',
 
         // العملة الافتراضية لأسعار العقارات والمشاريع والسيارات (يمكن تغييرها لكل إعلان على حدة)
         'default_currency' => 'USD',
@@ -56,6 +58,7 @@ class Settings
     public const GROUPS = [
         'office_name' => 'brand', 'office_tagline' => 'brand', 'office_logo' => 'brand',
         'primary_color' => 'brand', 'accent_color' => 'brand',
+        'background_color' => 'brand', 'dark_background_color' => 'brand',
 
         'default_currency' => 'currency',
 
@@ -152,6 +155,8 @@ class Settings
             'office_logo' => self::mediaUrl($all['office_logo'] ?? null),
             'primary_color' => (string) $all['primary_color'],
             'accent_color' => (string) $all['accent_color'],
+            'background_color' => (string) $all['background_color'],
+            'dark_background_color' => (string) $all['dark_background_color'],
             'phone_primary' => (string) $all['phone_primary'],
             'phone_secondary' => (string) $all['phone_secondary'],
             'whatsapp_number' => preg_replace('/\D+/', '', (string) $all['whatsapp_number']),

@@ -14,16 +14,26 @@ return new class extends Migration
         });
 
         // إضافة مصدر «استفسار عن سيارة» إلى قائمة مصادر العملاء المحتملين
-        DB::statement("ALTER TABLE leads MODIFY source ENUM('contact_form', 'property_inquiry', 'project_inquiry', 'vehicle_inquiry', 'other') NOT NULL DEFAULT 'contact_form'");
+        $this->changeSource(true);
     }
 
     public function down(): void
     {
         DB::table('leads')->where('source', 'vehicle_inquiry')->update(['source' => 'other']);
-        DB::statement("ALTER TABLE leads MODIFY source ENUM('contact_form', 'property_inquiry', 'project_inquiry', 'other') NOT NULL DEFAULT 'contact_form'");
+        $this->changeSource(false);
 
         Schema::table('leads', function (Blueprint $table) {
             $table->dropConstrainedForeignId('vehicle_id');
+        });
+    }
+    private function changeSource(bool $vehicles): void
+    {
+        $sources = ['contact_form', 'property_inquiry', 'project_inquiry', 'other'];
+        if ($vehicles) {
+            array_splice($sources, 3, 0, ['vehicle_inquiry']);
+        }
+        Schema::table('leads', function (Blueprint $table) use ($sources) {
+            $table->enum('source', $sources)->default('contact_form')->change();
         });
     }
 };

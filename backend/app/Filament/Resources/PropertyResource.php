@@ -373,7 +373,7 @@ class PropertyResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                Tables\Columns\ImageColumn::make('cover_preview')
+                \App\Filament\Columns\MediaImageColumn::make('cover_preview')
                     ->label('الصورة')
                     ->getStateUsing(fn (Property $record) => $record->coverImage()?->thumbUrl())
                     ->height(52)

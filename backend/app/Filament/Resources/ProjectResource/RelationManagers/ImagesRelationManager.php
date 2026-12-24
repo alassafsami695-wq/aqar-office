@@ -31,7 +31,7 @@ class ImagesRelationManager extends RelationManager
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
             ->columns([
-                Tables\Columns\ImageColumn::make('preview')
+                \App\Filament\Columns\MediaImageColumn::make('preview')
                     ->label('الصورة')
                     ->getStateUsing(fn (ProjectImage $record) => $record->thumbUrl())
                     ->height(60)

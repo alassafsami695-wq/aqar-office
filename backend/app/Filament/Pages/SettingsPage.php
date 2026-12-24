@@ -54,6 +54,8 @@ class SettingsPage extends Page implements HasForms
             'default_currency' => $all['default_currency'] ?? Currency::USD->value,
             'primary_color' => $all['primary_color'] ?? '#0b5d4e',
             'accent_color' => $all['accent_color'] ?? '#c8963e',
+            'background_color' => $all['background_color'],
+            'dark_background_color' => $all['dark_background_color'],
             'phone_primary' => $all['phone_primary'] ?? null,
             'phone_secondary' => $all['phone_secondary'] ?? null,
             'whatsapp_number' => $all['whatsapp_number'] ?? null,
@@ -128,6 +130,12 @@ class SettingsPage extends Page implements HasForms
                                         'style' => 'direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em;',
                                     ])
                                     ->helperText(new HtmlString('رمز HEX بصيغة إنجليزية، مثال: <span dir="ltr">#f7d393</span>')),
+                                Forms\Components\ColorPicker::make('background_color')
+                                    ->label('خلفية الموقع النهارية')
+                                    ->required()->regex('/^#[a-fA-F0-9]{6}$/D'),
+                                Forms\Components\ColorPicker::make('dark_background_color')
+                                    ->label('خلفية الموقع الليلية')
+                                    ->required()->regex('/^#[a-fA-F0-9]{6}$/D'),
                             ])
                             ->columns(2),
 

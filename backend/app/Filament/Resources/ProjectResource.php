@@ -214,7 +214,7 @@ class ProjectResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                Tables\Columns\ImageColumn::make('cover_preview')
+                \App\Filament\Columns\MediaImageColumn::make('cover_preview')
                     ->label('الغلاف')
                     ->getStateUsing(fn (Project $record) => PropertyMedia::toUrl($record->cover_image) ?? $record->images->first()?->thumbUrl())
                     ->height(52)

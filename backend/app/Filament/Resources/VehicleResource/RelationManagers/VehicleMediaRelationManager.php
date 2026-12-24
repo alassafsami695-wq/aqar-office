@@ -33,7 +33,7 @@ class VehicleMediaRelationManager extends RelationManager
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
             ->columns([
-                Tables\Columns\ImageColumn::make('preview')
+                \App\Filament\Columns\MediaImageColumn::make('preview')
                     ->label('معاينة')
                     ->getStateUsing(fn (VehicleMedia $record) => $record->type === MediaType::Image ? $record->thumbUrl() : null)
                     ->height(56)

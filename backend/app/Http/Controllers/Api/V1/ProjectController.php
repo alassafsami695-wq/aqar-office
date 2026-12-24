@@ -11,7 +11,6 @@ use App\Services\EventTracker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-// FUCK SAMIiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
 class ProjectController extends Controller
 {
     /**

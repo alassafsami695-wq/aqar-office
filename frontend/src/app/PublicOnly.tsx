@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/components/StoreLink";
 import type { ReactNode } from "react";
 
 export default function PublicOnly({ children }: { children: ReactNode }) {

@@ -1,5 +1,7 @@
+import { notFound } from "next/navigation";
+import { sectionEnabled } from "@/lib/sections";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { Building2, CalendarClock, Layers, Percent, BadgeCheck, ArrowLeft, HandCoins } from "lucide-react";
 import { getProjects, getSite } from "@/lib/api";
 import { PageHeader } from "@/components/Breadcrumbs";
@@ -17,6 +19,7 @@ export const revalidate = 300;
 
 export default async function ProjectsPage() {
   const [site, projects] = await Promise.all([getSite(), getProjects({ per_page: 12 })]);
+  if (!sectionEnabled(site.settings, "/projects")) notFound();
   const { settings } = site;
   const list = projects.data;
   const underConstruction = list.filter((p) => p.status === "under_construction").length;
@@ -47,7 +50,7 @@ export default async function ProjectsPage() {
         )}
       </PageHeader>
 
-      <section className="section">
+      <section className="store-projects section">
         <div className="container-app">
           {list.length === 0 ? (
             <EmptyState

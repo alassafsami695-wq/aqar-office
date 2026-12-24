@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { sectionEnabled } from "@/lib/sections";
 import type { Metadata } from "next";
 import { getSite, getProperties, getProjects } from "@/lib/api";
 import { PageHeader } from "@/components/Breadcrumbs";
@@ -17,6 +19,7 @@ export default async function MapPage() {
     getProperties({ per_page: 48 }),
     getProjects({ per_page: 36 }),
   ]);
+  if (!sectionEnabled(site.settings, "/map")) notFound();
 
   return (
     <>
@@ -26,7 +29,7 @@ export default async function MapPage() {
         crumbs={[{ label: "البحث على الخريطة" }]}
       />
 
-      <section className="section !pt-8">
+      <section className="store-map section !pt-8">
         <div className="container-app">
           <MapExplorer
             filters={site.filters}

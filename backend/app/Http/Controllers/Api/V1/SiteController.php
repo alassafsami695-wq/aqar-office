@@ -144,6 +144,7 @@ class SiteController extends Controller
             ];
         });
 
+        $payload['settings']['design'] = request()->attributes->get('agency')?->design ?? 'classic';
         return response()->json(['data' => $payload]);
     }
 }

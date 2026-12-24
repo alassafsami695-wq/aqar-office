@@ -1,0 +1,76 @@
+[data-design=luxury]{--gold:#e4c384}
+[data-design=luxury] body{background:#121412;color:#f8f2e7}
+[data-design=luxury] :is(h1,h2,h3,.estate-focus){font-family:"Traditional Arabic","Times New Roman",serif}
+[data-design=luxury] .card{border-radius:0;border-color:#bca16c66;box-shadow:none}
+[data-design=luxury] .card img{filter:saturate(.8)}
+[data-design=luxury] .btn{border-radius:0}
+[data-design=luxury] main>:not(.estate-hero,.design-body,.salon-intro,.salon-show){color:var(--ink);background:var(--inset-bg)}
+[data-design=modern] .card{border-radius:26px;padding:8px;box-shadow:0 12px 40px #27487f12}
+[data-design=modern] .btn{border-radius:99px}
+.design-title,.design-categories,.design-categories a,.platform-home header,.platform-home b,.platform-action,.market-photo a,.market-hero span,.estate-hero div a{display:flex;align-items:center;gap:1rem}
+.design-title,.design-categories a{justify-content:space-between}
+.estate-hero span,.estate-focus small,[data-design=luxury] .design-title a{color:var(--gold)}
+.design-categories a:hover{opacity:.72}
+.estate-hero{position:relative;min-height:68vh;display:flex;align-items:center;isolation:isolate;padding:7vw;background:#101411;color:white}
+.estate-hero img{z-index:-2}
+.estate-hero:before{content:"";position:absolute;inset:0;background:linear-gradient(270deg,#0b100efa,#0b100e88 52%,transparent),linear-gradient(0deg,#101411aa,transparent 50%);z-index:-1}
+.estate-hero div{max-width:680px}
+.estate-hero h1,.market-hero h1,.platform-home h1{font-size:clamp(2.2rem,4.4vw,5rem);line-height:1.36;font-weight:850;margin:1.1rem 0;text-wrap:balance}
+.estate-hero h1{font-weight:400;font-size:clamp(3rem,5.5vw,6.8rem)}
+.estate-hero p,.market-hero p,.platform-home p{max-width:55ch;line-height:2;opacity:.82;margin-bottom:1.6rem}
+.estate-hero div a,.platform-action{width:fit-content;padding:14px 26px;background:var(--gold);color:#171a16;font-weight:bold}
+.estate-focus{position:absolute;left:6%;bottom:9%;border-right:1px solid var(--gold);padding-inline:1rem;font-size:1.4rem}
+.estate-focus small{font:13px Cairo,sans-serif}
+.design-body,.market-hero,.platform-home{width:min(90%,1360px);margin:auto}
+.design-body{padding-block:3rem}
+.design-title,.design-grid{margin-bottom:2rem}
+.design-title h2,.platform-home h2{font-size:clamp(1.6rem,2.4vw,2.8rem);font-weight:800}
+.design-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6rem;color:var(--ink)}
+.design-categories{margin:3rem 0;flex-wrap:wrap}
+.design-categories a{padding:1.6rem;border-block:1px solid #9996;flex:1;min-width:170px;font-size:1.25rem}
+[data-design=modern] .design-categories a{background:var(--brand-soft);border:none;border-radius:20px;color:var(--brand-dark)}
+.market-hero,.platform-home section{display:grid;grid-template-columns:1.2fr 1fr;gap:4%;align-items:center;margin-top:3rem}
+.market-photo,.platform-photo{position:relative;height:clamp(420px,40vw,590px);border-radius:38% 38% 32px 32px;overflow:hidden}
+.market-photo a{position:absolute;bottom:6%;right:6%;border-radius:30px;background:white;color:#243885;padding:.8rem 1.4rem;font-weight:bold}
+.market-hero span,.platform-home span{color:var(--brand);font-weight:800}
+.market-hero form{box-shadow:0 16px 40px #2b3c661a;border:1px solid #bac9ed55;border-radius:24px;padding:1.25rem;background:#fff;color:#152446}
+.market-hero form>div{flex-wrap:wrap}
+.platform-home{padding:2rem 0 5rem}
+.platform-home header{gap:4vw}
+.platform-home b{margin-left:auto;font-size:1.4rem}
+.platform-home h2{margin:5rem 0 1.5rem}
+.platform-home h3{font-size:1.45rem;font-weight:bold;margin:1rem 0}
+.platform-action{background:#105748;color:#fff;border-radius:12px}
+.platform-home .design-grid>a,.platform-home article{padding:1.3rem;border:1px solid #8a96965e;border-radius:28px}
+.platform-home .design-grid img{width:100%;aspect-ratio:1.6;object-fit:cover;border-radius:18px}
+.platform-home .design-grid>a:hover{border-color:var(--brand);transform:translateY(-3px)}
+.preview-bar{background:#efdbad;color:#2d2414;text-align:center;padding:8px;font-size:14px}
+@media(max-width:1050px){
+.market-hero{grid-template-columns:1fr}.market-photo{height:310px;border-radius:28px}
+}
+@media(max-width:760px){
+.design-grid,.platform-home section{grid-template-columns:1fr}.platform-photo{height:250px}.estate-hero{padding-block:4rem 8rem}.estate-focus{bottom:4%}
+.platform-home header{flex-wrap:wrap}.platform-home b{width:100%}
+.market-hero{margin-top:1.4rem;gap:1.4rem}.market-photo{height:220px}
+}
+
+.listing-design{display:flex;flex-direction:column;overflow:hidden;background:var(--inset-bg);color:var(--ink);border:1px solid #98989844}
+.listing-photo{position:relative;aspect-ratio:1.55;overflow:hidden}
+.listing-photo>a{position:absolute;inset:0;display:grid;place-items:center}
+.listing-photo img{transition:transform .4s}
+.listing-photo:hover img{transform:scale(1.055)}
+.listing-photo>div,.listing-photo strong{position:absolute;left:1rem;top:1rem;display:flex;gap:.45rem}
+.listing-photo strong{top:auto;bottom:1rem;background:white;color:#293d94;padding:6px 15px;border-radius:20px}
+.listing-info{padding:1.3rem;display:flex;flex-direction:column;flex:1;gap:.8rem}
+.listing-info h3{font-size:1.2rem;font-weight:800}
+.listing-info small{color:var(--brand-text,var(--brand));font-weight:750}
+.listing-info div,.listing-info span,.listing-info footer{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.86rem}
+.listing-info footer{justify-content:space-between;border-top:1px solid #9995;padding-top:1rem;margin-top:auto;font-weight:700}
+[data-design=modern] .listing-design{border-radius:26px;padding:8px;box-shadow:0 12px 40px #27487f12}
+[data-design=modern] .listing-photo{border-radius:20px}
+[data-design=modern] .listing-info span{padding:6px 9px;border-radius:12px;background:#627bda16}
+[data-design=luxury] .listing-design{background:#1c1e1c;color:#fffaf0;border-color:#ac935e55}
+[data-design=luxury] .listing-info h3{font-size:1.65rem;font-weight:500}
+[data-design=luxury] .listing-info :is(strong,small,footer){color:var(--gold)}
+[data-design=luxury] .listing-photo{aspect-ratio:1.14}
+[data-design=modern][data-theme=dark] .market-hero span{color:#aabfff}

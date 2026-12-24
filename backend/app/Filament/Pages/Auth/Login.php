@@ -12,6 +12,15 @@ class Login extends BaseLogin
 {
     protected static string $view = 'filament.pages.auth.login';
 
+    public function mount(): void
+    {
+        if (request()->boolean('office')) {
+            session()->put('url.intended', url('/office-api/enter'));
+        }
+
+        parent::mount();
+    }
+
     public function getHeading(): string | Htmlable
     {
         return '';

@@ -1,7 +1,8 @@
 "use client";
 
+import { storePath } from "@/lib/store-path";
 import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import Image from "next/image";
 import { Scale, X, Trash2, ArrowLeft, Plus, Info } from "lucide-react";
 import type { PropertyCardData } from "@/lib/types";
@@ -105,7 +106,7 @@ export function CompareTable() {
 
     (async () => {
       try {
-        const res = await fetch(`/api/v1/properties?ids=${idsKey}&per_page=30`, {
+        const res = await fetch(storePath(`/api/v1/properties?ids=${idsKey}&per_page=30`), {
           headers: { Accept: "application/json" },
         });
         const json = res.ok ? await res.json() : null;

@@ -2,7 +2,7 @@
     $officeName = (string) \App\Support\Settings::get('office_name', 'مكتب الشام العقاري');
     $officeTagline = (string) \App\Support\Settings::get('office_tagline', '');
     $officeLogo = \App\Support\Settings::mediaUrl(\App\Support\Settings::get('office_logo'));
-    $siteUrl = rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/');
+    $siteUrl = \App\Support\Platform::frontendUrl();
 @endphp
 
 <div class="aq-login-shell">

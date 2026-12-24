@@ -3,7 +3,10 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\OfficeController;
 
+require __DIR__.'/platform.php';
+
 Route::prefix('office-api')->controller(OfficeController::class)->group(function () {
+    Route::get('enter', 'enter');
     Route::get('session', 'session');
     Route::post('login', 'login')->middleware('throttle:5,1');
     Route::post('logout', 'logout');

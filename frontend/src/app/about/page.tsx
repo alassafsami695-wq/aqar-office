@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import {
   MapPin,
   Phone,
@@ -60,7 +60,7 @@ export default async function AboutPage() {
       />
 
       {/* القصة والقيم */}
-      <section className="section">
+      <section className="store-about section">
         <div className="container-app grid items-start gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <span className="eyebrow">قصتنا</span>

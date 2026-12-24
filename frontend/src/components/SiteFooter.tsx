@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { sectionEnabled } from "@/lib/sections";
+import Link from "@/components/StoreLink";
 import {
   MapPin,
   Phone,
@@ -26,7 +27,7 @@ const QUICK_LINKS = [
   { href: "/about", label: "من نحن" },
 ];
 
-export function SiteFooter({ site }: { site: SiteData }) {
+export function SiteFooter({ site,login="/login" }: { site: SiteData;login?:string }) {
   const { settings, filters } = site;
   const year = new Date().getFullYear();
 
@@ -46,7 +47,7 @@ export function SiteFooter({ site }: { site: SiteData }) {
         <div className="lg:col-span-2">
           <h3 className="mb-4 text-sm font-extrabold text-white">روابط سريعة</h3>
           <ul className="space-y-2.5 text-sm">
-            {QUICK_LINKS.map((link) => (
+            {QUICK_LINKS.filter(({ href }) => sectionEnabled(settings, href)).map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="transition-colors hover:text-accent">
                   {link.label}
@@ -59,7 +60,7 @@ export function SiteFooter({ site }: { site: SiteData }) {
         <div className="lg:col-span-3">
           <h3 className="mb-4 text-sm font-extrabold text-white">أنواع العقارات</h3>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
-            {filters.property_types.slice(0, 8).map((type) => (
+            {settings.enable_properties !== "0" && filters.property_types.slice(0, 8).map((type) => (
               <li key={type.slug}>
                 <Link href={`/properties?property_type=${type.slug}`} className="transition-colors hover:text-accent">
                   {type.name_ar}
@@ -68,7 +69,7 @@ export function SiteFooter({ site }: { site: SiteData }) {
             ))}
           </ul>
 
-          {filters.governorates.length > 0 && (
+          {settings.enable_properties !== "0" && filters.governorates.length > 0 && (
             <>
               <h3 className="mb-3 mt-6 text-sm font-extrabold text-white">المحافظات</h3>
               <div className="flex flex-wrap gap-1.5">
@@ -148,7 +149,7 @@ export function SiteFooter({ site }: { site: SiteData }) {
               <ArrowUpLeft className="size-3.5" />
             </Link>
             <a
-              href="/login"
+              href={login}
               rel="nofollow"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-1 text-white/70 transition-colors hover:border-accent hover:bg-accent hover:text-white"
               title="تسجيل دخول المدير"

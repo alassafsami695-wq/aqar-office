@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Cache;
 class Settings
 {
     public const DEFAULTS = [
+        'enable_projects' => '1',
+        'enable_vehicles' => '1',
+        'enable_properties' => '1',
         // الهوية والعلامة البصرية
         'office_name' => 'مكتب الشام العقاري',
         'office_tagline' => 'خبرة عقارية موثوقة في سوريا',
@@ -76,6 +79,11 @@ class Settings
     ];
 
     protected static ?array $loaded = null;
+
+    public static function resetLoaded(): void
+    {
+        self::$loaded = null;
+    }
 
     /** @return array<string, mixed> */
     public static function all(): array
@@ -149,6 +157,9 @@ class Settings
         $all = self::all();
 
         return [
+            'enable_properties' => $all['enable_properties'] ? '1' : '0',
+            'enable_vehicles' => $all['enable_vehicles'] ? '1' : '0',
+            'enable_projects' => $all['enable_projects'] ? '1' : '0',
             'office_name' => (string) $all['office_name'],
             'default_currency' => self::defaultCurrency()->value,
             'office_tagline' => (string) $all['office_tagline'],

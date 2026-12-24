@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { CatalogCard } from "./CatalogCard";
+import Link from "@/components/StoreLink";
 import Image from "next/image";
 import {
   MapPin,
@@ -25,6 +26,11 @@ export function ProgressBar({ value, className }: { value: number; className?: s
 export function ProjectCard({ project: p, settings }: { project: ProjectCardData; settings: Settings }) {
   const cover = p.cover?.thumb || p.cover?.large;
   const location = [p.area?.name_ar, p.governorate?.name_ar].filter(Boolean).join("، ");
+  if(settings.design==="luxury"||settings.design==="modern") return <CatalogCard
+    design={settings.design} href={"/projects/"+p.slug} cover={cover} title={p.title}
+    status={p.status_label} location={location} price={p.price_from_formatted||"السعر عند التواصل"}
+    facts={["إنجاز "+p.completion_percentage+"%",p.delivery_date_label||"",p.developer||"",p.installment_months?p.installment_months+" شهر تقسيط":""].filter(Boolean)}
+    progress={p.completion_percentage} contact={settings.whatsapp_number?projectWhatsAppHref(settings,p):""}/>;
   const completed = p.status === "completed";
 
   return (

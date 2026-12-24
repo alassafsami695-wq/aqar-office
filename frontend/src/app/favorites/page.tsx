@@ -20,7 +20,7 @@ export default async function FavoritesPage() {
         crumbs={[{ label: "المفضلة" }]}
       />
 
-      <section className="section !pt-8">
+      <section className="store-favorites section !pt-8">
         <div className="container-app">
           <FavoritesList settings={settings} />
         </div>

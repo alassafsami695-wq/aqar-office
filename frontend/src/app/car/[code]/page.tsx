@@ -1,3 +1,4 @@
+import { agencyUrl } from "@/lib/agency";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -22,7 +23,6 @@ import {
   formatMileage,
   formatEngineCc,
   formatInt,
-  siteUrl,
   jsonLd,
   truncate,
   cn,
@@ -195,7 +195,7 @@ function buildVehicleJsonLd(v: VehicleDetailData, shareUrl: string, officeName: 
 }
 
 function buildBreadcrumbJsonLd(v: VehicleDetailData, shareUrl: string) {
-  const base = siteUrl();
+  const base = new URL(shareUrl).origin;
 
   return {
     "@context": "https://schema.org",
@@ -217,7 +217,7 @@ export default async function VehiclePage({ params }: PageProps) {
   const { settings } = site;
   const hidden = v.price_hidden || !v.price_formatted;
   const locationText = [v.area?.name_ar, v.governorate?.name_ar].filter(Boolean).join("، ");
-  const shareUrl = `${siteUrl()}/car/${v.code}`;
+  const shareUrl = `${await agencyUrl()}/car/${v.code}`;
   const descParas = paragraphs(v.description);
   const publishedLabel = formatDate(v.published_at || v.created_at);
   const brandModel = [v.brand?.name_ar, v.vehicle_model?.name_ar].filter(Boolean).join(" ");
@@ -246,10 +246,15 @@ export default async function VehiclePage({ params }: PageProps) {
         </div>
       </div>
 
-      <section className="container-app grid items-start gap-6 py-6 lg:grid-cols-12 lg:py-8">
+      {settings.design==="luxury"&&<div className="salon-show">
+        <div><h1>{v.title}</h1><p>{locationText}</p></div>
+        <PropertyGallery images={v.images} title={v.title} kindLabel="السيارة" />
+      </div>}
+      {settings.design==="modern"&&<div className="market-show"><h1>{v.title}</h1><p>{locationText}</p></div>}
+      <section className="detail-frame container-app grid items-start gap-6 py-6 lg:grid-cols-12 lg:py-8">
         {/* ===================== العمود الرئيسي ===================== */}
         <div className="min-w-0 space-y-6 lg:col-span-8">
-          <PropertyGallery images={v.images} title={v.title} kindLabel="السيارة" />
+          {settings.design!=="luxury"&&<PropertyGallery images={v.images} title={v.title} kindLabel="السيارة" />}
 
           {/* وصف السيارة */}
           <div className="card p-5 sm:p-6">
@@ -481,7 +486,7 @@ export default async function VehiclePage({ params }: PageProps) {
                 </span>
               </div>
 
-              <h1 className="text-xl font-black leading-[1.6] text-ink sm:text-[24px]">{v.title}</h1>
+              {settings.design!=="luxury"&&settings.design!=="modern"&&<h1 className="text-xl font-black leading-[1.6] text-ink sm:text-[24px]">{v.title}</h1>}
 
               {(brandModel || locationText || v.address) && (
                 <div className="space-y-1 text-[13px] leading-7 text-ink/60">

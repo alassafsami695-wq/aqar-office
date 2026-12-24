@@ -12,6 +12,24 @@ class OfficeTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_filament_login_opens_the_office_with_the_same_owner_session(): void
+    {
+        $owner = User::factory()->create(['role' => 'admin', 'is_active' => true, 'password' => 'local-test-pass']);
+        $this->get('/admin/login?office=1')->assertOk()
+            ->assertSessionHas('url.intended', url('/office-api/enter'));
+
+        \Livewire\Livewire::test(\App\Filament\Pages\Auth\Login::class)
+            ->set('data.email', $owner->email)
+            ->set('data.password', 'local-test-pass')
+            ->call('authenticate')
+            ->assertRedirect(url('/office-api/enter'));
+
+        $this->assertAuthenticatedAs($owner);
+        $this->get('/office-api/enter')->assertRedirect(rtrim(config('platform.frontend'), '/').'/office');
+        $this->getJson('/office-api/session')->assertJsonPath('name', $owner->name);
+        $this->get('/admin')->assertOk();
+    }
+
     public function test_only_admin_can_save_valid_site_backgrounds(): void
     {
         $path = '/office-api/settings/background';

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import BackgroundSettings, { type Colors } from "./BackgroundSettings";
 import Image from "next/image";

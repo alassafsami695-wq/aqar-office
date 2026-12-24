@@ -71,7 +71,7 @@ class AdminPanelProvider extends PanelProvider
                 'visit_site' => MenuItem::make()
                     ->label('زيارة الموقع')
                     ->icon('heroicon-o-globe-alt')
-                    ->url(fn () => rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/'))
+                    ->url(fn () => \App\Support\Platform::frontendUrl())
                     ->openUrlInNewTab(),
             ])
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.theme'))

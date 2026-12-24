@@ -18,6 +18,15 @@ class OfficeController extends Controller
         'leads' => [Lead::class, LeadStatus::class],
     ];
 
+    public function enter(Request $request)
+    {
+        if (! $request->user()?->is_active || ! $request->user()->isAdmin()) {
+            return redirect('/admin');
+        }
+
+        return redirect()->away(\App\Support\Platform::frontendUrl(public: false).'/office');
+    }
+
     public function session(Request $request)
     {
         $user = $request->user();

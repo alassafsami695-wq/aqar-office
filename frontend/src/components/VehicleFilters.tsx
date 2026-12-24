@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useDesign } from "./StoreDesign";
+import { useRouter } from "@/components/StoreLink";
 import { SlidersHorizontal, RotateCcw, Search, ChevronDown } from "lucide-react";
 import type { Filters } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function VehicleFilters({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const luxury = useDesign()==="luxury";
   const [open, setOpen] = useState(false);
   const [brand, setBrand] = useState(current.brand || "");
   const [model, setModel] = useState(current.model || "");
@@ -120,7 +122,7 @@ export function VehicleFilters({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-start lg:pointer-events-none"
+        className={cn("flex w-full items-center justify-between gap-2 px-4 py-3.5 text-start",!luxury&&"lg:pointer-events-none")}
       >
         <span className="flex items-center gap-2 text-[15px] font-extrabold text-ink">
           <SlidersHorizontal className="size-4 text-brand" />
@@ -133,11 +135,11 @@ export function VehicleFilters({
         </span>
         <span className="flex items-center gap-2">
           <span className="text-[11.5px] font-semibold text-ink/45">{total} سيارة</span>
-          <ChevronDown className={cn("size-4 text-ink/50 transition-transform lg:hidden", open && "rotate-180")} />
+          <ChevronDown className={cn("size-4 text-ink/50 transition-transform", !luxury&&"lg:hidden", open && "rotate-180")} />
         </span>
       </button>
 
-      <div className={cn("border-t border-line px-4 pb-4 pt-4", open ? "block" : "hidden lg:block")}>
+      <div className={cn("border-t border-line px-4 pb-4 pt-4", open ? "block" : luxury?"hidden":"hidden lg:block")}>
         <div className="space-y-4">
           {/* البحث النصي */}
           <div>

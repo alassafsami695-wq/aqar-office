@@ -1,3 +1,4 @@
+import { agencyUrl } from "@/lib/agency";
 import type { Metadata } from "next";
 import {
   Phone,
@@ -38,7 +39,7 @@ export default async function ContactPage() {
     description: settings.meta_description || settings.office_tagline || undefined,
     telephone: settings.phone_primary || undefined,
     email: settings.email || undefined,
-    url: process.env.NEXT_PUBLIC_SITE_URL || undefined,
+    url: await agencyUrl(),
     address: settings.address_text
       ? { "@type": "PostalAddress", streetAddress: settings.address_text, addressCountry: "SY" }
       : undefined,
@@ -57,7 +58,7 @@ export default async function ContactPage() {
         crumbs={[{ label: "تواصل معنا" }]}
       />
 
-      <section className="section !pt-8">
+      <section className="store-contact section !pt-8">
         <div className="container-app grid items-start gap-6 lg:grid-cols-12">
           {/* قنوات التواصل */}
           <div className="space-y-3 lg:col-span-5">

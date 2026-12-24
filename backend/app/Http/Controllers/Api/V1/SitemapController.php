@@ -56,9 +56,9 @@ class SitemapController extends Controller
 
         return response()->json([
             'data' => [
-                'properties' => $properties,
-                'projects' => $projects,
-                'vehicles' => $vehicles,
+                'properties' => \App\Support\Settings::get('enable_properties') ? $properties : [],
+                'projects' => \App\Support\Settings::get('enable_projects') ? $projects : [],
+                'vehicles' => \App\Support\Settings::get('enable_vehicles') ? $vehicles : [],
             ],
         ]);
     }

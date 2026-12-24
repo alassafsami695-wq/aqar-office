@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import type { PaginationMeta } from "@/lib/types";
 import { cn } from "@/lib/utils";

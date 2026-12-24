@@ -1,5 +1,7 @@
+import { notFound } from "next/navigation";
+import { sectionEnabled } from "@/lib/sections";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { Award, BadgeCheck, Handshake, HeartHandshake, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { getProperties, getSite } from "@/lib/api";
 import { waLink } from "@/lib/utils";
@@ -18,6 +20,7 @@ export const revalidate = 300;
 
 export default async function SoldPage() {
   const [site, result] = await Promise.all([getSite(), getProperties({ sold_archive: 1, per_page: 24 })]);
+  if (!sectionEnabled(site.settings, "/sold")) notFound();
   const { settings, stats } = site;
 
   const sellWa = waLink(
@@ -51,7 +54,7 @@ export default async function SoldPage() {
         </div>
       </PageHeader>
 
-      <section className="section">
+      <section className="store-sold section">
         <div className="container-app">
           {result.data.length === 0 ? (
             <EmptyState

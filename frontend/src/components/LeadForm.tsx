@@ -1,5 +1,6 @@
 "use client";
 
+import { storePath } from "@/lib/store-path";
 import { useId, useState, type FormEvent } from "react";
 import { Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,7 @@ export function LeadForm({
     setServerMessage("");
 
     try {
-      const res = await fetch("/api/v1/leads", {
+      const res = await fetch(storePath("/api/v1/leads"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({

@@ -1,5 +1,7 @@
+import { notFound } from "next/navigation";
+import { sectionEnabled } from "@/lib/sections";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { Award, CheckCircle2, ArrowLeft, SearchX } from "lucide-react";
 import { getVehicles, getSite } from "@/lib/api";
 import { PageHeader } from "@/components/Breadcrumbs";
@@ -19,6 +21,7 @@ export default async function CarsSoldPage() {
     getSite(),
     getVehicles({ sold_archive: 1, per_page: 24 }),
   ]);
+  if (!sectionEnabled(site.settings, "/cars/sold")) notFound();
   const { settings } = site;
 
   return (
@@ -36,7 +39,7 @@ export default async function CarsSoldPage() {
         </div>
       </PageHeader>
 
-      <section className="section">
+      <section className="store-cars-sold section">
         <div className="container-app">
           {result.data.length === 0 ? (
             <EmptyState

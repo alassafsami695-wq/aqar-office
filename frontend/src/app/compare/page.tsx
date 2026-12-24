@@ -17,7 +17,7 @@ export default function ComparePage() {
         crumbs={[{ label: "مقارنة العقارات" }]}
       />
 
-      <section className="section !pt-8">
+      <section className="store-compare section !pt-8">
         <div className="container-app">
           <CompareTable />
         </div>

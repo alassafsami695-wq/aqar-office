@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { CatalogCard } from "./CatalogCard";
+import Link from "@/components/StoreLink";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -69,6 +70,12 @@ export function VehicleCard({
     v.fuel_type_label ? { icon: Fuel, text: v.fuel_type_label } : null,
   ].filter(Boolean) as { icon: typeof MapPin; text: string }[];
 
+  if(settings.design==="luxury"||settings.design==="modern") return <CatalogCard
+    design={settings.design} href={href} cover={cover} title={v.title}
+    status={v.is_sold?"مباعة":v.status==="reserved"?"محجوزة":v.condition_label||"للبيع"} location={location}
+    price={hidden?"السعر عند التواصل":v.price_formatted||""}
+    facts={specs.map(spec=>spec.text)}
+    contact={settings.whatsapp_number?vehicleWhatsAppHref(settings,v,hidden?"price":"inquiry"):""}/>;
   return (
     <article
       ref={ref}

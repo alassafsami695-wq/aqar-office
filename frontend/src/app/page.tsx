@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { DesignHome,PlatformHome } from "@/components/Designs";
+import Link from "@/components/StoreLink";
 import Image from "next/image";
 import {
   ArrowLeft,
@@ -69,6 +70,9 @@ export default async function HomePage() {
 
   const { settings, filters, stats } = site;
   const showcase = featured.data.length > 0 ? featured.data : latest.data;
+  if(settings.design==="platform") return <PlatformHome/>;
+  if(settings.design==="modern"||settings.design==="luxury")
+    return <DesignHome site={site} items={showcase}/>;
   const showcaseVehicles = [
     ...vehicleList.data.filter((v) => v.is_featured),
     ...vehicleList.data.filter((v) => !v.is_featured),
@@ -209,7 +213,7 @@ export default async function HomePage() {
 
           {/* مربع البحث */}
           <div className="relative z-10 mt-12">
-            <HomeSearch filters={filters} />
+            {settings.enable_properties !== "0" && <HomeSearch filters={filters} />}
           </div>
         </div>
       </section>
@@ -283,7 +287,7 @@ export default async function HomePage() {
       )}
 
       {/* ===================== أنواع العقارات ===================== */}
-      {filters.property_types.length > 0 && (
+      {settings.enable_properties !== "0" && filters.property_types.length > 0 && (
         <section className="section !pt-0">
           <div className="container-app">
             <SectionHeading
@@ -331,7 +335,7 @@ export default async function HomePage() {
       )}
 
       {/* ===================== المحافظات ===================== */}
-      {filters.governorates.length > 0 && (
+      {settings.enable_properties !== "0" && filters.governorates.length > 0 && (
         <section className="section !pt-0">
           <div className="container-app">
             <SectionHeading

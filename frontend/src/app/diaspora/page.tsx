@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import {
   Plane,
   MessageSquareText,
@@ -115,7 +115,7 @@ export default async function DiasporaPage() {
       </PageHeader>
 
       {/* ===================== نص تعريفي + خطوات الخدمة ===================== */}
-      <section className="section">
+      <section className="store-diaspora section">
         <div className="container-app grid items-start gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <span className="eyebrow">

@@ -1,6 +1,7 @@
+import { agencyUrl } from "@/lib/agency";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import {
   MapPin,
   Building2,
@@ -16,7 +17,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { getProject, getSite } from "@/lib/api";
-import { paragraphs, siteUrl, jsonLd, truncate } from "@/lib/utils";
+import { paragraphs, jsonLd, truncate } from "@/lib/utils";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PropertyGallery } from "@/components/PropertyGallery";
 import { ProgressBar } from "@/components/ProjectCard";
@@ -68,7 +69,7 @@ export default async function ProjectPage({ params }: PageProps) {
 
   const { settings } = site;
   const locationText = [p.area?.name_ar, p.governorate?.name_ar].filter(Boolean).join("، ");
-  const shareUrl = `${siteUrl()}/projects/${p.slug}`;
+  const shareUrl = `${await agencyUrl()}/projects/${p.slug}`;
   const descParas = paragraphs(p.description);
   const completed = p.status === "completed";
   const hasPrice = Boolean(p.price_from_formatted);
@@ -108,10 +109,15 @@ export default async function ProjectPage({ params }: PageProps) {
         </div>
       </div>
 
-      <section className="container-app grid items-start gap-6 py-6 lg:grid-cols-12 lg:py-8">
+      {settings.design==="luxury"&&<div className="salon-show">
+        <div><h1>{p.title}</h1><p>{locationText}</p></div>
+        <PropertyGallery images={p.images} title={p.title} />
+      </div>}
+      {settings.design==="modern"&&<div className="market-show"><h1>{p.title}</h1><p>{locationText}</p></div>}
+      <section className="detail-frame container-app grid items-start gap-6 py-6 lg:grid-cols-12 lg:py-8">
         {/* ===================== العمود الرئيسي ===================== */}
         <div className="min-w-0 space-y-6 lg:col-span-8">
-          <PropertyGallery images={p.images} title={p.title} />
+          {settings.design!=="luxury"&&<PropertyGallery images={p.images} title={p.title} />}
 
           {/* عن المشروع */}
           <div className="card p-5 sm:p-6">
@@ -239,7 +245,7 @@ export default async function ProjectPage({ params }: PageProps) {
                 {p.is_featured && <span className="chip bg-accent-soft text-accent-dark">مشروع مميز</span>}
               </div>
 
-              <h1 className="text-xl font-black leading-[1.6] text-ink sm:text-[24px]">{p.title}</h1>
+              {settings.design!=="luxury"&&settings.design!=="modern"&&<h1 className="text-xl font-black leading-[1.6] text-ink sm:text-[24px]">{p.title}</h1>}
 
               {p.developer && (
                 <p className="flex items-center gap-1.5 text-[13px] font-bold text-ink/60">

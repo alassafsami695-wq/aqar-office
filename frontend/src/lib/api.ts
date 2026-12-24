@@ -1,3 +1,5 @@
+import { agencyHeaders, storefront } from "./agency";
+import { notFound } from "next/navigation";
 import type { SiteData } from "./types";
 
 export const API_URL = (process.env.API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
@@ -11,6 +13,7 @@ export const REVALIDATE = Number(process.env.REVALIDATE_SECONDS || 300);
  * (مثال إنتاج: https://example.com/admin أو https://admin.example.com/admin).
  */
 export function adminUrl(): string {
+  if (process.env.PLATFORM_PROXY_KEY) return "/admin";
   const raw = process.env.ADMIN_URL || process.env.NEXT_PUBLIC_ADMIN_URL || `${API_URL}/admin`;
 
   return raw.replace(/\/+$/, "");
@@ -19,6 +22,9 @@ export function adminUrl(): string {
 /** إعدادات افتراضية احتياطية (مطابقة لافتراضيات الخادم) لضمان عمل الموقع حتى لو تعذّر الاتصال بالـ API. */
 export const FALLBACK_SITE: SiteData = {
   settings: {
+    enable_properties: "1",
+    enable_vehicles: "1",
+    enable_projects: "1",
     office_name: "مكتب الشام العقاري",
     default_currency: "USD",
     office_tagline: "خبرة عقارية موثوقة في سوريا",
@@ -149,10 +155,35 @@ export const EMPTY_PAGE = <T,>(): { data: T[]; meta: { current_page: number; las
 });
 
 async function apiGet<T>(path: string, revalidate: number = REVALIDATE): Promise<T | null> {
+  const {demo}=await storefront();
+  if(demo) {
+    if(path==="/api/v1/site") {
+      const office_name=demo==="platform"?"منصة عقار":"دار الياسمين";
+      return {data:{...FALLBACK_SITE,settings:{...FALLBACK_SITE.settings,design:demo,office_name,meta_title:office_name,
+        meta_description:"",office_logo:null,hero_title:"مساحات تشبهك",hero_subtitle:"اكتشف مجموعة مختارة من المنازل في دمشق",
+        phone_primary:"",phone_secondary:"",whatsapp_number:"",email:"",address_text:""}}} as T;
+    }
+    if(path.startsWith("/api/v1/properties?") && !path.includes("sold_archive")) {
+      const {examples}=await import("./examples");
+      const search=new URLSearchParams(path.split("?")[1]);
+      const data=examples.filter(p=>(!search.get("listing_type")||p.listing_type===search.get("listing_type"))&&p.title.includes(search.get("q")||""));
+      if(demo==="modern" && data.length>1) data.push(data.shift()!);
+      return {data,meta:{...EMPTY_PAGE().meta,total:data.length,from:1,to:data.length}} as T;
+    }
+    if(path.startsWith("/api/v1/properties/")){
+      const {examples}=await import("./examples");
+      const item=examples.find(p=>path.endsWith("/"+p.code));
+      if(item) return {data:{...item,images:[{id:1,url:item.cover?.large,thumb:item.cover?.thumb,is_cover:true}],
+        videos:[],blueprints:[],tours:[],similar:examples.filter(p=>p!==item)}} as T;
+    }
+    return null;
+  }
+  const tenant = await agencyHeaders();
   try {
     const res = await fetch(`${API_URL}${path}`, {
-      headers: { Accept: "application/json" },
-      next: { revalidate },
+      headers: { ...tenant, Accept: "application/json" },
+      redirect: "error",
+      ...(process.env.PLATFORM_PROXY_KEY ? { cache: "no-store" as const } : { next: { revalidate } }),
     });
 
     if (!res.ok) {
@@ -185,6 +216,7 @@ export async function getSite(): Promise<SiteData> {
   const json = await apiGet<JsonResource<SiteData>>("/api/v1/site", 0);
 
   if (!json?.data) {
+    if (process.env.PLATFORM_PROXY_KEY) notFound();
     return FALLBACK_SITE;
   }
 

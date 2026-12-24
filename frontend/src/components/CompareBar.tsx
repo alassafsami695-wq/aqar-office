@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/StoreLink";
+import { usePathname } from "@/components/StoreLink";
 import { Scale, X } from "lucide-react";
 import { MAX_COMPARE, useApp } from "./AppProviders";
 

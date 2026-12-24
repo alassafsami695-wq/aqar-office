@@ -1,6 +1,11 @@
+import { DesignHeader, DesignFooter, StoreDesign } from "@/components/StoreDesign";
+import { StoreProvider } from "@/components/StoreLink";
+import { storefront,agencyUrl } from "@/lib/agency";
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import "./globals.css";
+import "./designs.css";
+import "./storefronts.css";
 import { getSite } from "@/lib/api";
 import { buildThemeVars } from "@/lib/theme";
 import { AppProviders } from "@/components/AppProviders";
@@ -15,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = s.meta_description || s.office_tagline || undefined;
 
   return {
-    metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "")),
+    metadataBase: new URL(await agencyUrl()),
     title: {
       default: title,
       template: `%s | ${s.office_name}`,
@@ -36,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
     },
-    robots: { index: true, follow: true },
+    robots: { index: !(await storefront()).prefix.startsWith("/preview/"), follow: true },
     icons: { icon: "/favicon.ico" },
   };
 }
@@ -52,19 +57,25 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const {demo,prefix}=await storefront();
   const site = await getSite();
+  const design=site.settings.design||"classic";
+  const premium=design==="luxury";
+  const modern=design==="modern";
+  const login=prefix&&!demo?"https://office-"+prefix.slice(1)+"."+process.env.PLATFORM_DOMAIN+"/login":"/login";
   const { settings } = site;
-  const themeVars = buildThemeVars(settings.primary_color, settings.accent_color,
-    settings.background_color, settings.dark_background_color) as CSSProperties;
+  const themeVars = buildThemeVars(premium?"#785827":modern?"#354bc6":settings.primary_color,
+    premium?"#cfac68":modern?"#10ab8a":settings.accent_color,
+    modern?"#f5f8ff":settings.background_color, settings.dark_background_color) as CSSProperties;
 
   return (
-    <html lang="ar" dir="rtl" style={themeVars} suppressHydrationWarning>
+    <html data-prefix={prefix} data-design={design} lang="ar" dir="rtl" style={themeVars} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(() => {
           let mode;
           try { mode = localStorage.getItem("aqar-theme"); } catch {}
           document.documentElement.dataset.theme = mode === "light" || mode === "dark"
-            ? mode : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            ? mode : document.documentElement.dataset.design==="modern" ? "light" : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         })();` }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -75,14 +86,15 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         />
       </head>
       <body className="flex min-h-screen flex-col antialiased">
-        <AppProviders>
-          <PublicOnly><SiteHeader settings={settings} /></PublicOnly>
+        <StoreProvider prefix={prefix}><AppProviders prefix={prefix}><StoreDesign design={design}>
+          {demo && demo!=="platform"&&<div className="preview-bar">معاينة ببيانات تجريبية · <a href={String("/#designs")}>العودة إلى التصاميم</a></div>}
+          <PublicOnly>{premium||modern?<DesignHeader s={settings}/>:demo!=="platform"&&<SiteHeader settings={settings} />}</PublicOnly>
           <main className="flex-1">{children}</main>
           <PublicOnly>
-          <SiteFooter site={site} />
+          {premium||modern?<DesignFooter s={settings} login={demo?"/#designs":login}/>:demo!=="platform"&&<SiteFooter site={site} login={demo?"/#designs":login} />}
           <CompareBar />
           </PublicOnly>
-        </AppProviders>
+        </StoreDesign></AppProviders></StoreProvider>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -63,6 +63,30 @@ export function PropertyCard({
   const isRent = p.listing_type === "rent";
   const location = [p.area?.name_ar, p.governorate?.name_ar].filter(Boolean).join("، ");
   const hidden = p.price_hidden || !p.price_formatted;
+
+  if (settings.design === "luxury" || settings.design === "modern") {
+    const luxury=settings.design==="luxury";
+    const price=hidden?"السعر عند الطلب":p.price_formatted;
+    return <article className={cn("listing-design",className)}>
+      <div className="listing-photo">
+        <Link href={href} aria-label={p.title}>
+          {cover?<Image fill src={cover} alt={p.title} sizes="(max-width:760px) 100vw, 35vw" className="object-cover"/>:<ImageOff/>}
+        </Link>
+        <div><FavoriteButton id={p.id} title={p.title}/><CompareButton id={p.id} title={p.title}/></div>
+        {!luxury&&<strong>{price} {p.price_period_label}</strong>}
+      </div>
+      <div className="listing-info">
+        <small>{p.listing_type_label} / {location||p.code}</small>
+        <Link href={href}><h3>{p.title}</h3></Link>
+        <div>{p.area_sqm&&<span><Ruler size={16}/> {p.area_sqm} م&sup2;</span>}
+          {!!p.bedrooms&&<span><BedDouble size={16}/> {p.bedrooms} غرف</span>}
+          {!!p.bathrooms&&<span><Bath size={16}/> {p.bathrooms} حمام</span>}</div>
+        {luxury&&<strong>{price} {p.price_period_label}</strong>}
+        <footer><Link href={href}>عرض التفاصيل &larr;</Link>
+        {settings.whatsapp_number&&<a href={propertyWhatsAppHref(settings,p,hidden?"price":"inquiry")} target="_blank" rel="noopener noreferrer" aria-label="واتساب"><WhatsAppIcon className="size-5"/></a>}</footer>
+      </div>
+    </article>;
+  }
 
   const specs = [
     p.area_sqm !== null ? { icon: Ruler, text: `${formatInt(p.area_sqm)} م²` } : null,

@@ -1,7 +1,8 @@
 "use client";
 
+import { storePath } from "@/lib/store-path";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import L from "leaflet";
 import {
   MapPin,
@@ -39,15 +40,15 @@ function propertyPopup(p: PropertyCardData): string {
   return `<div>
     ${
       img
-        ? `<a href="/property/${esc(p.code)}" style="display:block;line-height:0"><img src="${esc(img)}" alt="${esc(p.title)}" style="width:100%;height:118px;object-fit:cover;display:block" loading="lazy"/></a>`
+        ? `<a href="${storePath('')}/property/${esc(p.code)}" style="display:block;line-height:0"><img src="${esc(img)}" alt="${esc(p.title)}" style="width:100%;height:118px;object-fit:cover;display:block" loading="lazy"/></a>`
         : ""
     }
     <div style="padding:10px 12px 12px">
       <div style="font-size:10.5px;color:#0b5d4e;font-weight:700">${esc(p.property_type?.name_ar || "عقار")} • <span dir="ltr">${esc(p.code)}</span></div>
-      <a href="/property/${esc(p.code)}" style="display:block;margin-top:3px;font-weight:800;color:#14231f;text-decoration:none;font-size:12.5px;line-height:1.65">${esc(p.title)}</a>
+      <a href="${storePath('')}/property/${esc(p.code)}" style="display:block;margin-top:3px;font-weight:800;color:#14231f;text-decoration:none;font-size:12.5px;line-height:1.65">${esc(p.title)}</a>
       <div style="margin-top:4px;font-weight:800;color:${p.price_hidden ? "#a07832" : "#09483d"};font-size:12.5px">${esc(priceText(p))}</div>
       <div style="font-size:11px;color:#6b7280;margin-top:2px">${esc(loc)}${p.area_sqm != null ? ` • ${esc(formatInt(p.area_sqm))} م²` : ""}</div>
-      <a class="aqar-popup-link" href="/property/${esc(p.code)}">عرض التفاصيل</a>
+      <a class="aqar-popup-link" href="${storePath('')}/property/${esc(p.code)}">عرض التفاصيل</a>
     </div>
   </div>`;
 }
@@ -59,15 +60,15 @@ function projectPopup(p: ProjectCardData): string {
   return `<div>
     ${
       img
-        ? `<a href="/projects/${esc(p.slug)}" style="display:block;line-height:0"><img src="${esc(img)}" alt="${esc(p.title)}" style="width:100%;height:118px;object-fit:cover;display:block" loading="lazy"/></a>`
+        ? `<a href="${storePath('')}/projects/${esc(p.slug)}" style="display:block;line-height:0"><img src="${esc(img)}" alt="${esc(p.title)}" style="width:100%;height:118px;object-fit:cover;display:block" loading="lazy"/></a>`
         : ""
     }
     <div style="padding:10px 12px 12px">
       <div style="font-size:10.5px;color:#a07832;font-weight:800">مشروع عقاري • ${esc(p.status_label)}</div>
-      <a href="/projects/${esc(p.slug)}" style="display:block;margin-top:3px;font-weight:800;color:#14231f;text-decoration:none;font-size:12.5px;line-height:1.65">${esc(p.title)}</a>
+      <a href="${storePath('')}/projects/${esc(p.slug)}" style="display:block;margin-top:3px;font-weight:800;color:#14231f;text-decoration:none;font-size:12.5px;line-height:1.65">${esc(p.title)}</a>
       <div style="margin-top:4px;font-weight:800;color:#09483d;font-size:12.5px">${esc(p.price_from_formatted || "السعر عند التواصل")}</div>
       <div style="font-size:11px;color:#6b7280;margin-top:2px">${esc(loc)} • الإنجاز <span dir="ltr">${p.completion_percentage}%</span></div>
-      <a class="aqar-popup-link" href="/projects/${esc(p.slug)}">تفاصيل المشروع</a>
+      <a class="aqar-popup-link" href="${storePath('')}/projects/${esc(p.slug)}">تفاصيل المشروع</a>
     </div>
   </div>`;
 }
@@ -145,7 +146,7 @@ export default function MapExplorerInner({ filters, initialProperties, initialPr
 
     (async () => {
       try {
-        const res = await fetch(`/api/v1/properties?${sp.toString()}`, {
+        const res = await fetch(storePath(`/api/v1/properties?${sp.toString()}`), {
           headers: { Accept: "application/json" },
           signal: controller.signal,
         });

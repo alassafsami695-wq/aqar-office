@@ -1,5 +1,7 @@
+import { notFound } from "next/navigation";
+import { sectionEnabled } from "@/lib/sections";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { SearchX, RotateCcw } from "lucide-react";
 import { getSite, getProperties } from "@/lib/api";
 import { SORT_OPTIONS } from "@/lib/utils";
@@ -66,6 +68,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
   }
 
   const [site, result] = await Promise.all([getSite(), getProperties(query)]);
+  if (!sectionEnabled(site.settings, "/properties")) notFound();
   const { settings, filters } = site;
 
   // عنوان ذكي حسب الفلاتر المختارة
@@ -102,7 +105,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
         crumbs={[{ label: "العقارات" }]}
       />
 
-      <section className="section !pt-8">
+      <section className="store-properties section !pt-8">
         <div className="container-app grid items-start gap-6 lg:grid-cols-12">
           {/* الفلاتر */}
           <aside className="lg:col-span-4 xl:col-span-3">

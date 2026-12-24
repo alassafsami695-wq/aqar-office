@@ -1,4 +1,6 @@
-import Link from "next/link";
+"use client";
+import { useDesign } from "./StoreDesign";
+import Link from "@/components/StoreLink";
 import { ChevronLeft, Home } from "lucide-react";
 
 export interface Crumb {
@@ -44,6 +46,16 @@ export function PageHeader({
   crumbs?: Crumb[];
   children?: React.ReactNode;
 }) {
+  const design=useDesign();
+  if(design==="luxury") return <section className="salon-intro">
+    {crumbs&&<Breadcrumbs items={crumbs}/>}
+    <h1>{title}</h1>
+    {description&&<p>{description}</p>}{children}
+  </section>;
+  if(design==="modern") return <section className="market-intro">
+    <div>{crumbs&&<Breadcrumbs items={crumbs}/>}<h1>{title}</h1></div>
+    {description&&<p>{description}</p>}{children}
+  </section>;
   return (
     <section className="brand-band relative overflow-hidden text-white">
       <div className="pattern-dots pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />

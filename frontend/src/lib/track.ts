@@ -28,7 +28,7 @@ export function trackEvent(target: TrackTarget, type: TrackKind): void {
   if (!url) return;
 
   try {
-    void fetch(url, {
+    void fetch((document.documentElement.dataset.prefix || "") + url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ type }),

@@ -1,9 +1,10 @@
 "use client";
 
+import { sectionEnabled } from "@/lib/sections";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { ThemeToggle } from "./ThemeToggle";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/components/StoreLink";
 import {
   Menu,
   X,
@@ -146,7 +147,7 @@ export function SiteHeader({ settings }: { settings: Settings }) {
           </Link>
 
           <nav className="hidden items-center gap-0.5 xl:flex" aria-label="التنقل الرئيسي">
-            {NAV_LINKS.map((link) => {
+            {NAV_LINKS.filter(({ href }) => sectionEnabled(settings, href)).map((link) => {
               const active = isNavActive(pathname, link.href);
               return (
                 <Link
@@ -264,7 +265,7 @@ export function SiteHeader({ settings }: { settings: Settings }) {
 
           <nav className="flex-1 overflow-y-auto px-3 py-4">
             <ul className="space-y-1">
-              {NAV_LINKS.map((link) => {
+              {NAV_LINKS.filter(({ href }) => sectionEnabled(settings, href)).map((link) => {
                 const active = isNavActive(pathname, link.href);
                 return (
                   <li key={link.href}>

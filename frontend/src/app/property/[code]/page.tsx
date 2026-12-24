@@ -1,3 +1,4 @@
+import { agencyUrl } from "@/lib/agency";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -34,7 +35,6 @@ import {
   formatArea,
   formatFloor,
   formatInt,
-  siteUrl,
   jsonLd,
   truncate,
   cn,
@@ -192,7 +192,7 @@ export default async function PropertyPage({ params }: PageProps) {
   const hidden = p.price_hidden || !p.price_formatted;
   const locationText = [p.area?.name_ar, p.governorate?.name_ar].filter(Boolean).join("، ");
   const waHref = propertyWhatsAppHref(settings, p, hidden ? "price" : "inquiry");
-  const shareUrl = `${siteUrl()}/property/${p.code}`;
+  const shareUrl = `${await agencyUrl()}/property/${p.code}`;
   const descParas = paragraphs(p.description);
   const publishedLabel = formatDate(p.published_at || p.created_at);
   const hasGeo = typeof p.latitude === "number" && typeof p.longitude === "number";
@@ -221,10 +221,15 @@ export default async function PropertyPage({ params }: PageProps) {
         </div>
       </div>
 
-      <section className="container-app grid items-start gap-6 py-6 lg:grid-cols-12 lg:py-8">
+      {settings.design==="luxury"&&<div className="salon-show">
+        <div><h1>{p.title}</h1><p>{locationText}</p></div>
+        <PropertyGallery images={p.images} title={p.title} />
+      </div>}
+      {settings.design==="modern"&&<div className="market-show"><h1>{p.title}</h1><p>{locationText}</p></div>}
+      <section className="detail-frame container-app grid items-start gap-6 py-6 lg:grid-cols-12 lg:py-8">
         {/* ===================== العمود الرئيسي ===================== */}
         <div className="min-w-0 space-y-6 lg:col-span-8">
-          <PropertyGallery images={p.images} title={p.title} />
+          {settings.design!=="luxury"&&<PropertyGallery images={p.images} title={p.title} />}
 
           {/* وصف العقار */}
           <div className="card p-5 sm:p-6">
@@ -538,7 +543,7 @@ export default async function PropertyPage({ params }: PageProps) {
                 </span>
               </div>
 
-              <h1 className="text-xl font-black leading-[1.6] text-ink sm:text-[24px]">{p.title}</h1>
+              {settings.design!=="luxury"&&settings.design!=="modern"&&<h1 className="text-xl font-black leading-[1.6] text-ink sm:text-[24px]">{p.title}</h1>}
 
               {(locationText || p.address) && (
                 <p className="flex items-start gap-1.5 text-[13px] leading-7 text-ink/60">

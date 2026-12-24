@@ -1,5 +1,7 @@
+import { notFound } from "next/navigation";
+import { sectionEnabled } from "@/lib/sections";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { SearchX, RotateCcw, Car, Banknote, BadgeCheck } from "lucide-react";
 import { getSite, getVehicles } from "@/lib/api";
 import { VEHICLE_SORT_OPTIONS, waLink } from "@/lib/utils";
@@ -63,6 +65,7 @@ export default async function CarsPage({ searchParams }: { searchParams: SearchP
   }
 
   const [site, result] = await Promise.all([getSite(), getVehicles(query)]);
+  if (!sectionEnabled(site.settings, "/cars")) notFound();
   const { settings, filters } = site;
 
   const selectedBrand = filters.vehicle_brands.find((b) => b.slug === current.brand);
@@ -121,7 +124,7 @@ export default async function CarsPage({ searchParams }: { searchParams: SearchP
         </div>
       </PageHeader>
 
-      <section className="section !pt-8">
+      <section className="store-cars section !pt-8">
         <div className="container-app grid items-start gap-6 lg:grid-cols-12">
           {/* الفلاتر */}
           <aside className="lg:col-span-4 xl:col-span-3">

@@ -48,6 +48,9 @@ class SettingsPage extends Page implements HasForms
         $all = Settings::all();
 
         $this->form->fill([
+            'enable_properties' => (bool) $all['enable_properties'],
+            'enable_vehicles' => (bool) $all['enable_vehicles'],
+            'enable_projects' => (bool) $all['enable_projects'],
             'office_name' => $all['office_name'] ?? null,
             'office_tagline' => $all['office_tagline'] ?? null,
             'office_logo' => $all['office_logo'] ?? null,
@@ -251,6 +254,9 @@ class SettingsPage extends Page implements HasForms
                         Forms\Components\Tabs\Tab::make('تحسين محركات البحث (SEO)')
                             ->icon('heroicon-o-magnifying-glass')
                             ->schema([
+                                Forms\Components\Toggle::make('enable_properties')->label('العقارات'),
+                                Forms\Components\Toggle::make('enable_vehicles')->label('السيارات'),
+                                Forms\Components\Toggle::make('enable_projects')->label('المشاريع'),
                                 Forms\Components\TextInput::make('meta_title')
                                     ->label('عنوان الصفحة الرئيسية (Meta Title)')
                                     ->maxLength(190)

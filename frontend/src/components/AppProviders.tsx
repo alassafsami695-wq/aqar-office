@@ -12,8 +12,8 @@ import {
 } from "react";
 import { Heart, Scale, CheckCircle2, Info, AlertTriangle } from "lucide-react";
 
-const FAV_KEY = "aqar_favorites_v1";
-const CMP_KEY = "aqar_compare_v1";
+
+
 export const MAX_COMPARE = 3;
 
 type ToastTone = "success" | "info" | "warning";
@@ -49,7 +49,9 @@ function readIds(key: string): number[] {
   }
 }
 
-export function AppProviders({ children }: { children: ReactNode }) {
+export function AppProviders({ children,prefix="" }: { children: ReactNode;prefix?:string }) {
+  const FAV_KEY = prefix+"aqar_favorites_v1";
+  const CMP_KEY = prefix+"aqar_compare_v1";
   const [favorites, setFavorites] = useState<number[]>([]);
   const [compare, setCompare] = useState<number[]>([]);
   const [ready, setReady] = useState(false);
@@ -61,7 +63,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     setFavorites(readIds(FAV_KEY));
     setCompare(readIds(CMP_KEY).slice(0, MAX_COMPARE));
     setReady(true);
-  }, []);
+  }, [FAV_KEY, CMP_KEY]);
 
   useEffect(() => {
     if (!ready) return;
@@ -70,7 +72,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     } catch {
       /* التخزين المحلي غير متاح */
     }
-  }, [favorites, ready]);
+  }, [favorites, ready,FAV_KEY]);
 
   useEffect(() => {
     if (!ready) return;
@@ -79,7 +81,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     } catch {
       /* التخزين المحلي غير متاح */
     }
-  }, [compare, ready]);
+  }, [compare, ready,CMP_KEY]);
 
   // مزامنة بين تبويبات المتصفح
   useEffect(() => {
@@ -89,7 +91,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [FAV_KEY, CMP_KEY]);
 
   useEffect(() => {
     const map = timers.current;

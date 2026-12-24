@@ -1,6 +1,9 @@
+import { sectionEnabled } from "@/lib/sections";
+import { agencyUrl } from "@/lib/agency";
+import { agencyHeaders } from "@/lib/agency";
 import type { MetadataRoute } from "next";
-import { API_URL, REVALIDATE } from "@/lib/api";
-import { siteUrl } from "@/lib/utils";
+import { API_URL, REVALIDATE, getSite } from "@/lib/api";
+
 
 interface SitemapData {
   properties: { code: string; slug: string; is_archived: boolean; updated_at: string | null }[];
@@ -11,10 +14,12 @@ interface SitemapData {
 const EMPTY_SITEMAP: SitemapData = { properties: [], projects: [], vehicles: [] };
 
 async function getSitemapData(): Promise<SitemapData> {
+  const tenant = await agencyHeaders();
   try {
     const res = await fetch(`${API_URL}/api/v1/sitemap-data`, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: REVALIDATE },
+      headers: { ...tenant, Accept: "application/json" },
+      redirect: "error",
+      ...(process.env.PLATFORM_PROXY_KEY ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE } }),
     });
     if (!res.ok) return EMPTY_SITEMAP;
     const json = (await res.json()) as { data?: SitemapData };
@@ -29,9 +34,10 @@ async function getSitemapData(): Promise<SitemapData> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = siteUrl();
+  const base = await agencyUrl();
   const now = new Date();
-  const data = await getSitemapData();
+  if ((await getSite()).settings.design==="platform") return [{url:base}];
+  const [data, { settings }] = await Promise.all([getSitemapData(), getSite()]);
 
   const staticRoutes: { path: string; priority: number; freq: "daily" | "weekly" | "monthly" }[] = [
     { path: "/", priority: 1, freq: "daily" },
@@ -47,7 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   return [
-    ...staticRoutes.map((r) => ({
+    ...staticRoutes.filter(({ path }) => sectionEnabled(settings, path)).map((r) => ({
       url: `${base}${r.path}`,
       lastModified: now,
       changeFrequency: r.freq,

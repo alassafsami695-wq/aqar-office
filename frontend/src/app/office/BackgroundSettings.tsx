@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/components/StoreLink";
 import { Palette } from "lucide-react";
 import { pageColorVars } from "@/lib/theme";
 

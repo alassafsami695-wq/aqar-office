@@ -66,7 +66,7 @@ export function PropertyGallery({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="item-gallery space-y-3">
       {/* الصورة الرئيسية */}
       <button
         type="button"

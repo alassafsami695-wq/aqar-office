@@ -12,6 +12,9 @@ export interface CurrencyOption {
 }
 
 export interface Settings {
+  enable_properties: string;
+  enable_vehicles: string;
+  enable_projects: string;
   office_name: string;
   default_currency: string;
   office_tagline: string | null;

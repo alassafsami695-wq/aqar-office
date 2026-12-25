@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Enums\Currency;
-use App\Services\ImageService;
 use App\Support\Settings;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -11,7 +10,6 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Support\HtmlString;
 
 /**
  * إعدادات هوية المكتب وبيانات التواصل ونصوص الموقع.
@@ -50,15 +48,11 @@ class SettingsPage extends Page implements HasForms
         $this->form->fill([
             'enable_properties' => (bool) $all['enable_properties'],
             'enable_vehicles' => (bool) $all['enable_vehicles'],
+            'publish_coordinates' => (bool) $all['publish_coordinates'],
             'enable_projects' => (bool) $all['enable_projects'],
             'office_name' => $all['office_name'] ?? null,
             'office_tagline' => $all['office_tagline'] ?? null,
-            'office_logo' => $all['office_logo'] ?? null,
             'default_currency' => $all['default_currency'] ?? Currency::USD->value,
-            'primary_color' => $all['primary_color'] ?? '#0b5d4e',
-            'accent_color' => $all['accent_color'] ?? '#c8963e',
-            'background_color' => $all['background_color'],
-            'dark_background_color' => $all['dark_background_color'],
             'phone_primary' => $all['phone_primary'] ?? null,
             'phone_secondary' => $all['phone_secondary'] ?? null,
             'whatsapp_number' => $all['whatsapp_number'] ?? null,
@@ -90,7 +84,7 @@ class SettingsPage extends Page implements HasForms
                     ->persistTabInQueryString()
                     ->tabs([
 
-                        Forms\Components\Tabs\Tab::make('الهوية البصرية')
+                        Forms\Components\Tabs\Tab::make('بيانات المكتب')
                             ->icon('heroicon-o-paint-brush')
                             ->schema([
                                 Forms\Components\TextInput::make('office_name')
@@ -103,42 +97,6 @@ class SettingsPage extends Page implements HasForms
                                     ->label('الشعار النصي (Tagline)')
                                     ->maxLength(190),
 
-                                Forms\Components\FileUpload::make('office_logo')
-                                    ->label('شعار المكتب (Logo)')
-                                    ->disk('public')
-                                    ->directory('settings')
-                                    ->image()
-                                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
-                                    ->maxSize(2048)
-                                    ->helperText('يفضل شعار بخلفية شفافة PNG بمقاس صغير. يظهر في الموقع ولوحة التحكم. اتركه فارغاً لاستخدام اسم المكتب فقط.'),
-
-                                Forms\Components\ColorPicker::make('primary_color')
-                                    ->label('اللون الأساسي')
-                                    ->required()
-                                    ->extraInputAttributes([
-                                        'dir' => 'ltr',
-                                        'lang' => 'en',
-                                        'spellcheck' => 'false',
-                                        'style' => 'direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em;',
-                                    ])
-                                    ->helperText(new HtmlString('رمز HEX بصيغة إنجليزية، مثال: <span dir="ltr">#1e2754</span>')),
-
-                                Forms\Components\ColorPicker::make('accent_color')
-                                    ->label('اللون الثانوي (الذهبي)')
-                                    ->required()
-                                    ->extraInputAttributes([
-                                        'dir' => 'ltr',
-                                        'lang' => 'en',
-                                        'spellcheck' => 'false',
-                                        'style' => 'direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em;',
-                                    ])
-                                    ->helperText(new HtmlString('رمز HEX بصيغة إنجليزية، مثال: <span dir="ltr">#f7d393</span>')),
-                                Forms\Components\ColorPicker::make('background_color')
-                                    ->label('خلفية الموقع النهارية')
-                                    ->required()->regex('/^#[a-fA-F0-9]{6}$/D'),
-                                Forms\Components\ColorPicker::make('dark_background_color')
-                                    ->label('خلفية الموقع الليلية')
-                                    ->required()->regex('/^#[a-fA-F0-9]{6}$/D'),
                             ])
                             ->columns(2),
 
@@ -256,6 +214,7 @@ class SettingsPage extends Page implements HasForms
                             ->schema([
                                 Forms\Components\Toggle::make('enable_properties')->label('العقارات'),
                                 Forms\Components\Toggle::make('enable_vehicles')->label('السيارات'),
+                                Forms\Components\Toggle::make('publish_coordinates')->label('السماح بنشر إحداثيات الإعلانات الدقيقة'),
                                 Forms\Components\Toggle::make('enable_projects')->label('المشاريع'),
                                 Forms\Components\TextInput::make('meta_title')
                                     ->label('عنوان الصفحة الرئيسية (Meta Title)')
@@ -275,23 +234,16 @@ class SettingsPage extends Page implements HasForms
 
     public function save(): void
     {
-        $state = $this->form->getState();
-
-        // الشعار: Filament يخزّنه مباشرة على القرص public/settings ويضع المسار في الحالة
-        $oldLogo = Settings::get('office_logo');
-        $newLogo = $state['office_logo'] ?? null;
-
-        if (is_array($newLogo)) {
-            $newLogo = reset($newLogo) ?: null;
-        }
-
-        $newLogo = is_string($newLogo) && $newLogo !== '' ? $newLogo : null;
-
-        if ($oldLogo && $oldLogo !== $newLogo) {
-            app(ImageService::class)->delete($oldLogo);
-        }
-
-        $state['office_logo'] = $newLogo;
+        abort_unless(static::canAccess(), 403);
+        $state = \Illuminate\Support\Arr::only($this->form->getState(), [
+            'enable_properties', 'enable_vehicles', 'publish_coordinates', 'enable_projects',
+            'office_name', 'office_tagline', 'default_currency', 'phone_primary',
+            'phone_secondary', 'whatsapp_number', 'email', 'address_text',
+            'working_hours', 'facebook_url', 'instagram_url', 'telegram_url',
+            'youtube_url', 'office_latitude', 'office_longitude', 'hero_title',
+            'hero_subtitle', 'about_text', 'experience_since', 'diaspora_text',
+            'meta_title', 'meta_description',
+        ]);
         $state['default_currency'] = Currency::tryFrom((string) ($state['default_currency'] ?? ''))?->value ?? Settings::defaultCurrency()->value;
         $state['whatsapp_number'] = preg_replace('/\D+/', '', (string) ($state['whatsapp_number'] ?? '')) ?: (string) Settings::get('whatsapp_number');
 

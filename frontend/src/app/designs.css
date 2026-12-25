@@ -74,3 +74,6 @@
 [data-design=luxury] .listing-info :is(strong,small,footer){color:var(--gold)}
 [data-design=luxury] .listing-photo{aspect-ratio:1.14}
 [data-design=modern][data-theme=dark] .market-hero span{color:#aabfff}
+
+[data-custom][data-design=luxury] body{background:var(--page-bg);color:var(--page-ink)}
+[data-custom] body :is(h1,h2,h3,.estate-focus,.studio-brand){font-family:var(--font-sans)}

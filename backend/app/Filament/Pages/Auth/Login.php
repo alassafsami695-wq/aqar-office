@@ -21,6 +21,34 @@ class Login extends BaseLogin
         parent::mount();
     }
 
+    protected function getRememberFormComponent(): \Filament\Forms\Components\Component
+    {
+        return \Filament\Forms\Components\TextInput::make('otp')
+            ->label('رمز المصادقة أو الاستعادة إن كان مفعّلاً')->autocomplete('one-time-code')->maxLength(64);
+    }
+
+    public function authenticate(): ?\Filament\Http\Responses\Auth\Contracts\LoginResponse
+    {
+        try {
+            $this->rateLimit(5);
+        } catch (\DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException $exception) {
+            $this->getRateLimitedNotification($exception)?->send();
+
+            return null;
+        }
+        $data = $this->form->getState();
+        $credentials = $this->getCredentialsFromFormData($data) + ['is_active' => true];
+        $panel = \Filament\Facades\Filament::getCurrentPanel();
+        if (! \Filament\Facades\Filament::auth()->attemptWhen($credentials, fn ($user) =>
+            $user->canAccessPanel($panel) && \App\Support\OfficeAccess::verify($user, $data['otp'] ?? '')
+        )) {
+            $this->throwFailureValidationException();
+        }
+        session()->regenerate();
+
+        return app(\Filament\Http\Responses\Auth\Contracts\LoginResponse::class);
+    }
+
     public function getHeading(): string | Htmlable
     {
         return '';

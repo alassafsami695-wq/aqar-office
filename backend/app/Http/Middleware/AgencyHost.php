@@ -22,6 +22,11 @@ class AgencyHost
     public function handle(Request $request, \Closure $next)
     {
         $central = config('platform.host');
+        $shared = config('platform.shared');
+        if ($shared) {
+            $request->attributes->remove('agency');
+            Settings::resetLoaded();
+        }
         $panel = $request->is('super', 'super/*');
         if (! $central) {
             abort_if($panel || $request->is('support-login'), 404);
@@ -34,7 +39,13 @@ class AgencyHost
             $key = config('platform.proxy_key');
             abort_unless($key && hash_equals($key, (string) $request->header('X-Platform-Key')), 403);
             $target = strtolower($request->header('X-Agency'));
-            if (str_contains($target, '/')) {
+            if ($shared) {
+                abort_unless(preg_match('~^[a-z0-9.-]+(?:/[a-z0-9-]+)?$~D', $target), 403);
+                if (str_contains($target, '/')) {
+                    [$base, $mount] = explode('/', $target, 2);
+                    abort_unless($base === $central && ! $panel, 403);
+                }
+            } elseif (str_contains($target, '/')) {
                 [$base,$mount] = explode('/', $target, 2);
                 abort_unless($base === config('platform.main') && preg_match('/^[a-z0-9-]+$/D', $mount)
                     && ($request->is('api/v1/*') || ($request->isMethod('GET') && $request->is('storage/*'))), 403);
@@ -43,27 +54,57 @@ class AgencyHost
             }
             $host = strtolower($request->header('X-Agency'));
         }
-        $local = app()->environment('local') && $central === 'panel.localhost'
+        $local = app()->environment('local', 'integration') && ($central === 'panel.localhost' || $shared)
             && in_array($request->server('REMOTE_ADDR'), ['127.0.0.1', '::1'], true)
-            && in_array($host, ['localhost', '127.0.0.1', 'panel.localhost'], true);
-        if ($local && $host === '127.0.0.1') {
+            && ($shared || in_array($host, ['localhost', '127.0.0.1', 'panel.localhost'], true));
+        $localMount = $shared && app()->environment('local') && $central === 'localhost'
+            && $request->hasHeader('X-Agency') && ($host === $central || $mount !== null);
+        $local = $local || $localMount;
+        if (! $shared && $local && $host === '127.0.0.1') {
             $host = 'localhost';
         }
         abort_unless(($host === $central) === $panel, 404);
         config(['session.domain' => null, 'session.cookie' => ($local ? 'local_aqar_' : '__Host-aqar_').substr(hash('sha256', $host), 0, 16),
             'session.secure' => ! $local, 'session.path' => '/', 'session.same_site' => 'lax']);
+        if ($shared) {
+            config(['session.driver' => 'database', 'session.connection' => 'mysql']);
+            if ($request->hasHeader('X-Agency')) {
+                [$externalHost] = explode('/', $host);
+                $request->headers->set('host', $externalHost);
+                $request->server->set('HTTPS', $local ? 'off' : 'on');
+                $root = $localMount
+                    ? rtrim(config('platform.frontend'), '/').($mount !== null ? '/'.$mount : '')
+                    : ($local ? 'http://' : 'https://').$host;
+                \Illuminate\Support\Facades\URL::forceRootUrl($root);
+            }
+        }
         if ($panel) {
-            config(['session.driver' => 'file', 'cache.default' => 'file']);
+            if (! $shared) {
+                config(['session.driver' => 'file', 'cache.default' => 'file']);
+            }
         } else {
-            $agency = Platform::table('agencies')->where($mount !== null ? 'mount' : 'domain', $mount ?? $host)->first();
+            $lookup = Platform::table('agencies')->where($mount !== null ? 'mount' : 'domain', $mount ?? $host);
+            if ($shared && $mount === null) {
+                $lookup->whereNull('mount');
+            }
+            $agency = $lookup->first();
             abort_unless($agency, 404);
             abort_unless($agency->state === 'active' && (! $agency->expires || $agency->expires >= today()->toDateString()), 403);
             Platform::connect($agency);
             $request->attributes->set('agency', $agency);
         }
 
+        if ($shared) {
+            // Providers can resolve the session manager before host middleware runs.
+            // Rebuild it before StartSession reads cookies or selects a store.
+            app('auth')->forgetGuards();
+            app('session')->forgetDrivers();
+            app()->forgetInstance('session.store');
+            app('session')->driver()->setName(config('session.cookie'));
+        }
+
         $response = $this->dispatch($request, $next);
-        if ($mount && $response instanceof JsonResponse) {
+        if ($mount !== null && $response instanceof JsonResponse) {
             $data = $response->getData(true);
             if (is_array($data)) {
                 array_walk_recursive($data, function (&$value) use ($mount) {

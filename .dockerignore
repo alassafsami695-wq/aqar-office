@@ -1,0 +1,11 @@
+**/node_modules
+**/vendor
+**/.next
+**/.env*
+**/storage/app/*
+**/storage/logs/*
+**/storage/framework/*
+**/bootstrap/cache/*.php
+**/public/storage
+.git
+*.pdf

@@ -24,7 +24,7 @@ import { WhatsAppIcon, FacebookIcon, InstagramIcon, TelegramIcon, YoutubeIcon } 
 const NAV_LINKS = [
   { href: "/", label: "الرئيسية" },
   { href: "/properties", label: "العقارات" },
-  { href: "/cars", label: "سيارات للبيع" },
+  { href: "/cars", label: "السيارات" },
   { href: "/map", label: "البحث بالخريطة" },
   { href: "/projects", label: "المشاريع" },
   { href: "/diaspora", label: "للمغتربين" },

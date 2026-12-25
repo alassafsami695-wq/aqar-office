@@ -17,6 +17,9 @@
 @foreach($errors->all() as $error)<div class="alert">{{ $error }}</div>@endforeach
 <label>البريد الإلكتروني<input name="email" type="email" dir="ltr" autocomplete="username" placeholder="name@example.com" required></label>
 <label>كلمة المرور<input name="password" type="password" dir="ltr" autocomplete="current-password" required></label>
+@unless($passwordOnly)
+<label>رمز تطبيق المصادقة<input name="otp" inputmode="numeric" dir="ltr" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+@endunless
 <button name="action" value="login">دخول @svg('heroicon-o-arrow-left')</button>
 </form></main>
 @else
@@ -33,7 +36,7 @@
     $plans=['legacy'=>'أساسي','monthly'=>'شهري','yearly'=>'سنوي','trial'=>'تجريبي'];
     $states=['active'=>'نشط','expired'=>'منتهي','suspended'=>'موقوف','pending'=>'قيد التجهيز','failed'=>'تعذر الإنشاء'];
     $designs=['classic'=>'كلاسيكي','luxury'=>'فاخر','modern'=>'عصري'];
-    $actions=['payment'=>'تسجيل دفعة','plan'=>'تجديد اشتراك','activate'=>'إعادة تفعيل','suspend'=>'إيقاف مكتب','design'=>'تغيير التصميم','create'=>'طلب إنشاء مكتب','support'=>'طلب دخول الدعم','support-login'=>'دخول الدعم','purchase'=>'طلب تسجيل نطاق'];
+    $actions=['appearance'=>'تحديث مظهر المكتب','payment'=>'تسجيل دفعة','plan'=>'تجديد اشتراك','activate'=>'إعادة تفعيل','suspend'=>'إيقاف مكتب','design'=>'تغيير التصميم','create'=>'طلب إنشاء مكتب','support'=>'طلب دخول الدعم','support-login'=>'دخول الدعم','purchase'=>'طلب تسجيل نطاق'];
 @endphp
 <aside id="sidebar">
 @include('platform.brand')
@@ -89,7 +92,7 @@
     $public=$a->mount!==null?config('platform.main').'/'.$a->mount:$a->domain;
 @endphp
 <div class="office entry" data-state="{{ $state }}" data-soon="{{ (int)$soon->has($loop->index) }}" data-search="{{ $a->name }} {{ $public }} {{ $a->domain }} {{ $a->email }}">
-<div class="identity"><span class="tile mint">@svg('heroicon-o-building-office')</span><div><b>{{ $a->name }}</b><small dir="ltr">{{ $public }}</small></div></div>
+<div class="identity"><span class="tile mint">@svg('heroicon-o-building-office')</span><div>@if(in_array($a->state,['active','suspended']))<a href="?office={{ $a->id }}"><b>{{ $a->name }}</b> · صفحة المكتب</a>@else<b>{{ $a->name }}</b>@endif<small dir="ltr">{{ $public }}</small></div></div>
 <span class="badge {{ $state }}">{{ $states[$state] }}</span>
 <div class="period">{{ $plans[$a->plan] ?? $a->plan }}<small>{{ $a->expires ?? 'دون انتهاء' }}</small></div>
 <button class="secondary" data-open="office-{{ $a->id }}">إدارة @svg('heroicon-o-chevron-left')</button>

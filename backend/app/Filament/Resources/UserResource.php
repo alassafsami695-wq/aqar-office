@@ -42,6 +42,11 @@ class UserResource extends Resource
         return auth()->user()?->isAdmin() ?? false;
     }
 
+    public static function canDeleteAny(): bool
+    {
+        return false;
+    }
+
     public static function canDelete($record): bool
     {
         return (auth()->user()?->isAdmin() ?? false) && auth()->id() !== $record->id;
@@ -61,7 +66,8 @@ class UserResource extends Resource
                     ->email()
                     ->required()
                     ->maxLength(190)
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn ($rule) => config('platform.shared')
+                        ? $rule->where('office_id', \App\Support\Platform::officeId()) : $rule),
 
                 Forms\Components\TextInput::make('phone')
                     ->label('رقم الهاتف')
@@ -71,6 +77,7 @@ class UserResource extends Resource
                 Forms\Components\Select::make('role')
                     ->label('الدور')
                     ->options(UserRole::options())
+                    ->disabled(fn (?User $record) => $record?->id === auth()->id())
                     ->default(UserRole::Agent->value)
                     ->required()
                     ->helperText('مدير المكتب: يصل إلى الإعدادات والمستخدمين. الموظف: يدير العقارات والمشاريع والعملاء.'),
@@ -81,11 +88,12 @@ class UserResource extends Resource
                     ->revealable()
                     ->dehydrated(fn ($state) => filled($state))
                     ->required(fn (string $operation) => $operation === 'create')
-                    ->minLength(8)
+                    ->minLength(12)->maxLength(72)
                     ->helperText('اتركها فارغة عند التعديل لعدم تغييرها.'),
 
                 Forms\Components\Toggle::make('is_active')
                     ->label('الحساب مفعّل')
+                    ->disabled(fn (?User $record) => $record?->id === auth()->id())
                     ->default(true)
                     ->helperText('عند تعطيله لا يستطيع المستخدم الدخول إلى لوحة التحكم.'),
             ])->columns(2),

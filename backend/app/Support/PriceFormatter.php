@@ -19,9 +19,12 @@ class PriceFormatter
         $currency = $currency instanceof Currency ? $currency : (Currency::tryFrom((string) $currency) ?? Currency::USD);
         $period = $period instanceof PricePeriod ? $period : PricePeriod::tryFrom((string) $period);
 
-        $amount = (float) $amount;
-        $decimals = fmod($amount, 1.0) !== 0.0 ? 2 : 0;
-        $number = number_format($amount, $decimals, '.', ',');
+        $decimal = is_float($amount) ? number_format($amount, 2, '.', '') : (string) $amount;
+        [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
+        $number = preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $whole);
+        if (trim($fraction, '0') !== '') {
+            $number .= '.'.str_pad($fraction, 2, '0');
+        }
 
         $formatted = $currency === Currency::USD ? $number.' $' : $number.' ل.س';
 

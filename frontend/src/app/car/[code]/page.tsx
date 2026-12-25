@@ -53,11 +53,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const location = [v.area?.name_ar, v.governorate?.name_ar].filter(Boolean).join("، ");
   const desc = truncate(
     v.description ||
-      `${v.title}${brandModel ? ` — ${brandModel}` : ""}${v.year ? ` ${v.year}` : ""} للبيع ${
+      `${v.title}${brandModel ? ` — ${brandModel}` : ""}${v.year ? ` ${v.year}` : ""} ${v.listing_type === "rent" ? "للإيجار" : "للبيع"} ${
         v.condition_label || ""
       }${location ? ` في ${location}` : ""}. ${
         v.price_hidden || !v.price_formatted ? "السعر عند التواصل." : `السعر: ${v.price_formatted}.`
-      } الدفع كاش فقط.`,
+      }`,
     160,
   );
   const img = v.cover?.large || v.images[0]?.url || undefined;
@@ -147,7 +147,14 @@ function buildVehicleJsonLd(v: VehicleDetailData, shareUrl: string, officeName: 
   };
 
   if (!hidden && v.price !== null) {
-    offers.price = v.price;
+    offers.price = v.price_decimal ?? v.price;
+    if (v.listing_type === "rent" && v.rent_period) {
+      offers.businessFunction = "http://purl.org/goodrelations/v1#LeaseOut";
+      offers.priceSpecification = {
+        "@type": "UnitPriceSpecification", price: offers.price, priceCurrency: v.currency,
+        unitCode: { hour: "HUR", day: "DAY", week: "WEE", month: "MON", year: "ANN" }[v.rent_period],
+      };
+    }
   } else {
     offers.description = "السعر عند التواصل";
   }
@@ -202,7 +209,7 @@ function buildBreadcrumbJsonLd(v: VehicleDetailData, shareUrl: string) {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${base}/` },
-      { "@type": "ListItem", position: 2, name: "سيارات للبيع", item: `${base}/cars` },
+      { "@type": "ListItem", position: 2, name: "السيارات", item: `${base}/cars` },
       { "@type": "ListItem", position: 3, name: v.title, item: shareUrl },
     ],
   };
@@ -241,7 +248,7 @@ export default async function VehiclePage({ params }: PageProps) {
       <div className="border-b border-line/70 bg-white/70">
         <div className="container-app py-3.5">
           <Breadcrumbs
-            items={[{ label: "سيارات للبيع", href: "/cars" }, { label: v.code }]}
+            items={[{ label: "السيارات", href: "/cars" }, { label: v.code }]}
           />
         </div>
       </div>
@@ -288,7 +295,7 @@ export default async function VehiclePage({ params }: PageProps) {
               )}
               <span className="chip bg-emerald-50 text-emerald-700">
                 <Banknote className="size-3.5" />
-                الدفع كاش فقط — بدون أقساط
+                {v.listing_type === "rent" ? "للإيجار" : "الدفع كاش فقط — بدون أقساط"}
               </span>
               {v.is_featured && (
                 <span className="chip bg-accent-soft text-accent-dark">
@@ -315,10 +322,10 @@ export default async function VehiclePage({ params }: PageProps) {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="text-[12px] font-semibold text-brand-dark/70">طريقة البيع</div>
-                <div className="mt-0.5 text-[17px] font-black text-brand-darker">كاش فقط — بدون تقسيط</div>
+                <div className="mt-0.5 text-[17px] font-black text-brand-darker">{v.listing_type === "rent" ? "للإيجار" : "كاش فقط — بدون تقسيط"}</div>
               </div>
               <p className="max-w-xs text-[11.5px] leading-6 text-brand-dark/70">
-                جميع السيارات المعروضة للبيع لدينا تُباع بالدفع النقدي الكامل. تواصل معنا لمعرفة تفاصيل السعر والتحويل.
+                تواصل مع المكتب لمعرفة تفاصيل السعر وشروط التسليم.
               </p>
             </div>
 
@@ -358,6 +365,13 @@ export default async function VehiclePage({ params }: PageProps) {
                   {v.fuel_type_label}
                 </Fact>
               )}
+              {v.listing_type === "rent" && <>
+                {v.min_rental_duration && <Fact icon={Car} label="الحد الأدنى للإيجار">
+                  {v.min_rental_duration} {v.rent_period && ({hour:"ساعة",day:"يوم",week:"أسبوع",month:"شهر",year:"سنة"})[v.rent_period]}
+                </Fact>}
+                {v.deposit_amount && <Fact icon={Banknote} label="التأمين">{v.deposit_amount} {v.currency}</Fact>}
+                {v.mileage_limit && <Fact icon={Car} label="المسافة لكل فترة">{v.mileage_limit} كم</Fact>}
+              </>}
               {v.body_type_label && (
                 <Fact icon={Car} label="نوع الهيكل">
                   {v.body_type_label}
@@ -465,7 +479,7 @@ export default async function VehiclePage({ params }: PageProps) {
                 )}
                 <span className="chip bg-emerald-50 text-emerald-700">
                   <Banknote className="size-3" />
-                  كاش فقط
+                  {v.listing_type === "rent" ? "للإيجار" : "كاش فقط"}
                 </span>
                 {v.is_featured && (
                   <span className="chip bg-accent-soft text-accent-dark">
@@ -527,7 +541,7 @@ export default async function VehiclePage({ params }: PageProps) {
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-ink/55">
                       <span className="inline-flex items-center gap-1 rounded-lg bg-white/80 px-2 py-0.5 font-bold text-emerald-700">
-                        <Banknote className="size-3.5" /> الدفع كاش فقط
+                        <Banknote className="size-3.5" /> {v.listing_type === "rent" ? "للإيجار" : "الدفع كاش فقط"}
                       </span>
                       {v.negotiable && <span className="font-bold text-accent-dark">قابل للتفاوض</span>}
                       {v.currency_label && <span>العملة: {v.currency_label}</span>}
@@ -581,7 +595,7 @@ export default async function VehiclePage({ params }: PageProps) {
             <SectionHeading
               eyebrow="قد تعجبك أيضاً"
               title="سيارات مشابهة"
-              description={`سيارات أخرى متاحة للبيع${v.brand ? ` من ماركة ${v.brand.name_ar} أو خيارات قريبة` : ""} — جميعها كاش فقط.`}
+              description={`سيارات أخرى متاحة${v.brand ? ` من ماركة ${v.brand.name_ar} أو خيارات قريبة` : ""}.`}
               href={
                 v.brand
                   ? `/cars?brand=${encodeURIComponent(v.brand.slug)}`

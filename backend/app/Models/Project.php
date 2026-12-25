@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 
 class Project extends Model
 {
+    use Concerns\OfficeOwned;
+
     protected $fillable = [
         'slug', 'title', 'developer', 'description',
         'governorate_id', 'area_id', 'address', 'latitude', 'longitude',

@@ -7,28 +7,30 @@ import type { Filters } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** مربع البحث الرئيسي في الصفحة الرئيسية */
-export function HomeSearch({ filters }: { filters: Filters }) {
+export function HomeSearch({ filters, properties = true, vehicles = true }: { filters: Filters; properties?: boolean; vehicles?: boolean }) {
   const router = useRouter();
-  const [listingType, setListingType] = useState("");
+  const [listingType, setListingType] = useState(properties ? "" : "cars");
   const [propertyType, setPropertyType] = useState("");
   const [brand, setBrand] = useState("");
   const [governorate, setGovernorate] = useState("");
   const [q, setQ] = useState("");
 
-  const isCars = listingType === "cars";
+  const isCars = listingType === "cars" || listingType === "cars-rent";
 
   const tabs = [
-    { value: "", label: "الكل" },
+    { value: "", label: "كل العقارات" },
     { value: "sale", label: "للبيع" },
     { value: "rent", label: "للإيجار" },
     { value: "cars", label: "سيارات للبيع" },
-  ];
+    { value: "cars-rent", label: "سيارات للإيجار" },
+  ].filter(tab => tab.value.startsWith("cars") ? vehicles : properties);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const sp = new URLSearchParams();
 
     if (isCars) {
+      sp.set("listing_type", listingType === "cars-rent" ? "rent" : "sale");
       if (brand) sp.set("brand", brand);
       if (governorate) sp.set("governorate", governorate);
       if (q.trim()) sp.set("q", q.trim());
@@ -55,13 +57,12 @@ export function HomeSearch({ filters }: { filters: Filters }) {
     >
       {/* التبويبات */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap rounded-xl bg-sand p-1" role="tablist" aria-label="نوع البحث">
+        <div className="inline-flex flex-wrap rounded-xl bg-sand p-1" role="group" aria-label="نوع البحث">
           {tabs.map((t) => (
             <button
               key={t.value || "all"}
               type="button"
-              role="tab"
-              aria-selected={listingType === t.value}
+              aria-pressed={listingType === t.value}
               onClick={() => setListingType(t.value)}
               className={cn(
                 "rounded-lg px-4 py-1.5 text-[13px] font-extrabold transition-all",
@@ -76,7 +77,7 @@ export function HomeSearch({ filters }: { filters: Filters }) {
         </div>
         <span className="hidden text-xs font-semibold text-ink/45 sm:block">
           {isCars
-            ? "سيارات جديدة ومستعملة — البيع كاش فقط، مع فلاتر كاملة في صفحة السيارات"
+            ? "حدّد الماركة أو ابحث باسم الموديل"
             : "ابحث بالتفصيل: النوع، الإكساء، الطاقة، الملكية... في صفحة العقارات"}
         </span>
       </div>

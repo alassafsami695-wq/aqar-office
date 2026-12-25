@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Testimonial extends Model
 {
+    use Concerns\OfficeOwned;
+
     protected $fillable = ['name', 'area', 'content', 'rating', 'avatar', 'is_active', 'sort_order'];
 
     protected function casts(): array

@@ -18,7 +18,7 @@ const QUICK_LINKS = [
   { href: "/properties", label: "جميع العقارات" },
   { href: "/properties?listing_type=sale", label: "عقارات للبيع" },
   { href: "/properties?listing_type=rent", label: "عقارات للإيجار" },
-  { href: "/cars", label: "سيارات للبيع" },
+  { href: "/cars", label: "السيارات" },
   { href: "/map", label: "البحث على الخريطة" },
   { href: "/projects", label: "المشاريع قيد الإنشاء" },
   { href: "/diaspora", label: "الشراء عن بُعد للمغتربين" },

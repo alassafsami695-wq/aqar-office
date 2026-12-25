@@ -16,7 +16,6 @@ use App\Http\Resources\Api\V1\PropertyCardResource;
 use App\Http\Resources\Api\V1\PropertyDetailResource;
 use App\Models\Property;
 use App\Services\EventTracker;
-use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,8 +46,8 @@ class PropertyController extends Controller
         $this->applyFilters($query, $request);
 
         match ((string) $request->query('sort', 'newest')) {
-            'price_asc' => $query->orderByRaw('price IS NULL')->orderBy('price'),
-            'price_desc' => $query->orderByRaw('price IS NULL')->orderByDesc('price'),
+            'price_asc' => $query->orderByRaw('price IS NULL')->orderBy('currency')->orderBy('listing_type')->orderBy('price_period')->orderBy('price'),
+            'price_desc' => $query->orderByRaw('price IS NULL')->orderBy('currency')->orderBy('listing_type')->orderBy('price_period')->orderByDesc('price'),
             'area_desc' => $query->orderByRaw('area_sqm IS NULL')->orderByDesc('area_sqm'),
             'area_asc' => $query->orderByRaw('area_sqm IS NULL')->orderBy('area_sqm'),
             'oldest' => $query->orderBy('id'),
@@ -58,7 +57,7 @@ class PropertyController extends Controller
         $perPage = (int) $request->query('per_page', 12);
         $perPage = max(1, min($perPage, 48));
 
-        return PropertyCardResource::collection($query->paginate($perPage)->withQueryString());
+        return PropertyCardResource::collection($query->orderByDesc('id')->paginate($perPage)->withQueryString());
     }
 
     /**
@@ -169,24 +168,7 @@ class PropertyController extends Controller
         }
 
         // السعر (اختياري): عند تمرير حد سعري نستبعد العقارات المخفية السعر ونطابق العملة
-        if ($request->filled('min_price') || $request->filled('max_price')) {
-            $defaultCurrency = Settings::defaultCurrency()->value;
-            $currency = strtoupper((string) $request->query('currency', $defaultCurrency));
-
-            if (! in_array($currency, Currency::values(), true)) {
-                $currency = $defaultCurrency;
-            }
-
-            $query->whereNotNull('price')->where('currency', $currency);
-
-            if ($request->filled('min_price')) {
-                $query->where('price', '>=', (float) $request->query('min_price'));
-            }
-
-            if ($request->filled('max_price')) {
-                $query->where('price', '<=', (float) $request->query('max_price'));
-            }
-        }
+        \App\Support\ListingPrice::filter($query, $request);
 
         if ($request->filled('min_area')) {
             $query->whereNotNull('area_sqm')->where('area_sqm', '>=', (float) $request->query('min_area'));

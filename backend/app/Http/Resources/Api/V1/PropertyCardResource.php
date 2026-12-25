@@ -56,8 +56,8 @@ class PropertyCardResource extends JsonResource
                 'slug' => $p->area->slug,
             ] : null,
             'address' => $p->address,
-            'latitude' => $p->latitude,
-            'longitude' => $p->longitude,
+            'latitude' => \App\Support\Settings::get('publish_coordinates') ? $p->latitude : null,
+            'longitude' => \App\Support\Settings::get('publish_coordinates') ? $p->longitude : null,
 
             // السعر: null + price_hidden=true تعني "السعر عند التواصل"
             'price' => $p->price !== null ? (float) $p->price : null,

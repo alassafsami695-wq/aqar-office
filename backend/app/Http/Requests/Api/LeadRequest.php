@@ -34,13 +34,18 @@ class LeadRequest extends FormRequest
      */
     public function rules(): array
     {
+        $published = fn ($table, $column) => Rule::exists($table, $column)
+            ->where('is_published', true)
+            ->when(config('platform.shared'), fn ($rule) => $rule->where('office_id', \App\Support\Platform::officeId()));
+
         return [
+            'office_id' => 'prohibited',
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'min:7', 'max:20', 'regex:/^[0-9+()\-]+$/'],
             'message' => ['nullable', 'string', 'max:2000'],
-            'property_code' => ['nullable', 'string', 'max:20', 'exists:properties,code'],
-            'project_slug' => ['nullable', 'string', 'max:191', 'exists:projects,slug'],
-            'vehicle_code' => ['nullable', 'string', 'max:20', 'exists:vehicles,code'],
+            'property_code' => ['nullable', 'string', 'max:20', $published('properties', 'code')],
+            'project_slug' => ['nullable', 'string', 'max:191', $published('projects', 'slug')],
+            'vehicle_code' => ['nullable', 'string', 'max:20', $published('vehicles', 'code')],
             'source' => ['nullable', 'string', Rule::in(LeadSource::values())],
             // مصيدة الروبوتات (Honeypot): يجب أن يبقى فارغاً
             'website' => ['nullable', 'string', 'max:255'],

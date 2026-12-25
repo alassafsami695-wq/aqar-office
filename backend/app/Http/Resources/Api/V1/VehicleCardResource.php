@@ -46,6 +46,12 @@ class VehicleCardResource extends JsonResource
             'condition' => $v->condition?->value,
             'condition_label' => $v->condition?->label(),
 
+            'listing_type' => $v->listing_type,
+            'deposit_amount' => $v->deposit_amount,
+            'min_rental_duration' => $v->min_rental_duration,
+            'mileage_limit' => $v->mileage_limit,
+            'rent_period' => $v->rent_period,
+            'price_decimal' => $v->price,
             'status' => $v->status?->value,
             'status_label' => $v->status?->label(),
             'is_sold' => $v->status === VehicleStatus::Sold,
@@ -83,8 +89,8 @@ class VehicleCardResource extends JsonResource
                 'slug' => $v->area->slug,
             ] : null,
             'address' => $v->address,
-            'latitude' => $v->latitude,
-            'longitude' => $v->longitude,
+            'latitude' => \App\Support\Settings::get('publish_coordinates') ? $v->latitude : null,
+            'longitude' => \App\Support\Settings::get('publish_coordinates') ? $v->longitude : null,
 
             'is_featured' => $v->is_featured,
             'is_archived' => $v->is_archived,

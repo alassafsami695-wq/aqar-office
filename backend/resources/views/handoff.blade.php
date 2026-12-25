@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/platform/panel.css">
 </head>
 <body>
-@php($origin = app()->environment('local') && $domain === 'localhost' ? 'http://localhost:8000' : 'https://'.$domain)
+@php($origin = $target ?? (app()->environment('local') && $domain === 'localhost' ? 'http://localhost:8000' : 'https://'.$domain))
 <main class="signin">
 <section class="welcome">@include('platform.brand')<h1>دعم المكاتب</h1>@include('platform.skyline')</section>
 <form class="stack" method="post" action="{{ $origin }}/support-login">

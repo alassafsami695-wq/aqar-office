@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Governorate extends Model
 {
+    use Concerns\OfficeOwned;
+
     use HasAutoSlug;
 
     protected $fillable = [

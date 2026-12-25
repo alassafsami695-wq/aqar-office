@@ -5,16 +5,18 @@
 <section class="stack">
 <label>اسم المكتب<input name="name" required maxlength="150" placeholder="مثال: مكتب الشام العقاري"></label>
 <label>عنوان الموقع<select name="address">
-<option value="custom">نطاق مستقل</option>
+<option value="custom">نطاق مستقل موثّق</option>
 @if(config('platform.main'))
+@unless(config('platform.shared'))
 <option value="subdomain">نطاق فرعي · agency.{{ config('platform.main') }}</option>
+@endunless
 <option value="path">مسار · {{ config('platform.main') }}/agency</option>
 @endif
 </select></label>
 <label>النطاق أو الاسم المختصر<input name="domain" dir="ltr" required placeholder="agency.example.com" pattern="[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,63}">
 <input disabled hidden name="slug" dir="ltr" placeholder="agency" maxlength="54" pattern="[a-z0-9][a-z0-9\-]*"></label>
 <div class="pair"><label>بريد مدير المكتب<input type="email" name="email" required dir="ltr" autocomplete="off"></label>
-<label>كلمة المرور<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required placeholder="12 محرفاً على الأقل"></label></div>
+<p>سيتلقى المدير دعوة عبر البريد لتعيين كلمة المرور.</p></div>
 </section>
 <section hidden>@include('designs',['selected'=>'classic'])</section>
 <section class="stack" hidden>

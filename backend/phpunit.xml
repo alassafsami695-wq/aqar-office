@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="PLATFORM_SHARED_MYSQL" value="false" force="true"/>
         <env name="PLATFORM_HOST" value="" force="true"/>
         <env name="PLATFORM_DOMAIN" value="" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

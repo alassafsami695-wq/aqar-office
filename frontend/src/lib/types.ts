@@ -251,6 +251,12 @@ export interface ProjectDetailData extends ProjectCardData {
 
 /** بطاقة سيارة للبيع (جديد أو مستعمل — كاش فقط) */
 export interface VehicleCardData {
+  listing_type: "sale" | "rent";
+  rent_period: "hour" | "day" | "week" | "month" | "year" | null;
+  price_decimal: string | null;
+  deposit_amount: string | null;
+  min_rental_duration: number | null;
+  mileage_limit: number | null;
   id: number;
   code: string;
   slug: string;

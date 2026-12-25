@@ -4,8 +4,9 @@ import {usePathname as useNextPath, useRouter as useNextRouter} from "next/navig
 import {createContext,useContext,type ComponentProps} from "react";
 
 export const Prefix = createContext("");
-export function StoreProvider({prefix,children}:{prefix:string;children:React.ReactNode}){
-  return <Prefix.Provider value={prefix}>{children}</Prefix.Provider>
+const LocalHome = createContext(false);
+export function StoreProvider({prefix,children,localHome=false}:{localHome?:boolean;prefix:string;children:React.ReactNode}){
+  return <Prefix.Provider value={prefix}><LocalHome.Provider value={localHome}>{children}</LocalHome.Provider></Prefix.Provider>
 }
 export function usePathname(){
   const prefix=useContext(Prefix);
@@ -19,6 +20,7 @@ export function useRouter(){
 }
 export default function StoreLink({href,...props}:ComponentProps<typeof Link>){
   const prefix=useContext(Prefix);
+  if (useContext(LocalHome) && href === "/") href = "/listings";
   const local = typeof href==="string" && href.startsWith("/") && !href.startsWith("//");
   return <Link {...props} href={local && prefix ? prefix+(href==="/"?"":href) : href}/>;
 }

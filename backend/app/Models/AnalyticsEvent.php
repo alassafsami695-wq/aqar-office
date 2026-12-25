@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class AnalyticsEvent extends Model
 {
+    use Concerns\OfficeOwned;
+
     public $timestamps = false;
 
     protected $fillable = ['eventable_type', 'eventable_id', 'event_type', 'ip_hash', 'created_at'];

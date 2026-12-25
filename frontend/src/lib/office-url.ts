@@ -1,8 +1,10 @@
+import { storefront } from "./agency";
 import { headers } from "next/headers";
 import { adminUrl } from "./api";
 
 // Keep the session cookie on the same hostname across local frontend and PHP ports.
 export async function officeAdminUrl() {
+  if (process.env.PLATFORM_SHARED_MYSQL === "true") return (await storefront()).prefix + "/admin";
   const base = adminUrl();
   if (base.startsWith("/")) return base;
   const url = new URL(base);

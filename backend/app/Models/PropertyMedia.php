@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PropertyMedia extends Model
 {
+    use Concerns\OfficeOwned;
+
     protected $fillable = [
         'property_id', 'type', 'path', 'thumb_path', 'external_url',
         'original_name', 'mime', 'size', 'is_cover', 'sort_order',

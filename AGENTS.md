@@ -1,0 +1,2 @@
+# Platform implementation
+Read docs/ACCEPTANCE.md and docs/ADR.md before changing tenancy. Keep local MySQL office data separate from shared-mode tests. Never seed or reset a live database. Run backend PHPUnit, frontend TypeScript and Next build for cross-cutting changes. Scope queries, cache keys and queued work by office. Never accept an office identity or storage key from a public request. Keep operational secrets and customer data out of fixtures, logs and documentation.

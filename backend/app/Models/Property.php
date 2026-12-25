@@ -22,9 +22,11 @@ use Illuminate\Support\Str;
 
 class Property extends Model
 {
+    use Concerns\OfficeOwned;
+
     protected $fillable = [
         'code', 'slug', 'title', 'description',
-        'listing_type', 'status',
+        'listing_type', 'status', 'is_rented',
         'property_type_id', 'governorate_id', 'area_id',
         'address', 'latitude', 'longitude',
         'price', 'currency', 'price_period', 'payment_method',
@@ -38,6 +40,7 @@ class Property extends Model
     protected function casts(): array
     {
         return [
+            'is_rented' => 'boolean',
             'listing_type' => ListingType::class,
             'status' => PropertyStatus::class,
             'ownership_type' => OwnershipType::class,
@@ -74,6 +77,29 @@ class Property extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (Property $property) {
+            if ($property->is_rented || $property->getOriginal('is_rented')) {
+                $property->is_published = false;
+            }
+            if ($property->listing_type !== ListingType::Rent) {
+                $property->is_rented = false;
+            } elseif ($property->status === PropertyStatus::Sold && $property->isDirty(['status', 'listing_type'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['status' => 'Rentals cannot be sold.']);
+            }
+            if (! $property->isDirty(['listing_type', 'price', 'price_period', 'is_published'])) {
+                return;
+            }
+            $rent = $property->listing_type === ListingType::Rent;
+            if (! $rent) {
+                $property->price_period = null;
+            }
+            $presence = $rent && ($property->is_published ?? true) ? 'required' : 'nullable';
+            validator($property->getAttributes(), [
+                'price' => [$presence, 'numeric', 'gt:0', 'regex:/^[0-9]{1,16}(\.[0-9]{1,2})?$/D'],
+                'price_period' => [$presence, 'in:monthly,yearly'],
+            ])->validate();
+        });
+
         static::creating(function (Property $property) {
             if (empty($property->slug)) {
                 $property->slug = 'tmp-'.Str::random(16);

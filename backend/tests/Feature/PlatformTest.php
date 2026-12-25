@@ -13,15 +13,51 @@ use Tests\TestCase;
 
 class PlatformTest extends TestCase
 {
+    private string $otp;
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['platform.host' => 'panel.test', 'database.connections.platform.database' => ':memory:']);
         DB::purge('platform');
         $this->artisan('migrate', ['--database' => 'platform', '--path' => 'database/platform', '--force' => true])->assertSuccessful();
-        Platform::table('operators')->insert(['email' => 'operator@test.com', 'password' => bcrypt('secret')]);
+        $authenticator = new \PragmaRX\Google2FA\Google2FA();
+        $secret = $authenticator->generateSecretKey(32);
+        $this->otp = $authenticator->getCurrentOtp($secret);
+        Platform::table('operators')->insert(['email' => 'operator@test.com', 'mfa_secret' => encrypt($secret), 'password' => bcrypt('secret')]);
         Platform::table('agencies')->insert(['domain' => 'office.test', 'name' => 'Office', 'email' => 'owner@test.com',
             'database_name' => 'office', 'plan' => 'monthly', 'state' => 'active']);
+    }
+
+    public function test_local_password_only_is_limited_to_the_local_panel(): void
+    {
+        $this->app->detectEnvironment(fn () => 'local');
+        config(['platform.host' => 'panel.localhost', 'platform.local_password_only' => true]);
+        Platform::table('operators')->update(['mfa_secret' => null]);
+        $url = 'http://panel.localhost/super';
+        $credentials = ['action' => 'login', 'email' => 'operator@test.com', 'password' => 'secret'];
+        $this->get($url)->assertOk()->assertDontSee('name="otp"', false);
+        $csrf = ['_token' => bin2hex(random_bytes(20))];
+        $this->withSession($csrf)->post($url, ['password' => 'wrong'] + $credentials + $csrf)
+            ->assertRedirect()->assertSessionMissing('operator');
+        $this->withSession($csrf)->post($url, $credentials + $csrf)->assertRedirect();
+        $this->withSession(['operator' => 1])->get($url)->assertSee('office.test');
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.12'])->get($url)
+            ->assertSee('name="otp"', false)->assertDontSee('office.test');
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->get($url)
+            ->assertSee('name="otp"', false)->assertDontSee('office.test');
+    }
+
+    public function test_operator_requires_a_fresh_code(): void
+    {
+        $url = 'https://panel.test/super';
+        $credentials = ['action' => 'login', 'email' => 'operator@test.com', 'password' => 'secret'];
+        $this->post($url, $credentials)->assertSessionMissing('operator');
+        $this->post($url, $credentials + ['otp' => $this->otp])->assertRedirect();
+        $this->assertGreaterThan(0, Platform::table('operators')->value('last_otp'));
+        $this->withSession(['operator' => 1])->post($url, ['action' => 'logout'])->assertRedirect();
+        $this->post($url, $credentials + ['otp' => $this->otp])->assertSessionMissing('operator');
     }
 
     public function test_provisioning_runs_migrations_and_creates_only_the_owner(): void
@@ -60,7 +96,7 @@ class PlatformTest extends TestCase
                 'platform.ip' => '192.0.2.1', 'platform.live' => false]);
             Http::fake(['*' => Http::response(
                 '<ApiResponse><CommandResponse><DomainCreateResult Registered="true" OrderID="51"/></CommandResponse></ApiResponse>')]);
-            $this->post('https://panel.test/super', ['action' => 'login', 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
+            $this->post('https://panel.test/super', ['action' => 'login', 'otp' => $this->otp, 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
             $params = ['action' => 'purchase', 'domain' => 'agency.com', 'confirm' => 'agency.com', 'approve' => 'on'];
             $this->withSession(['operator' => 1])->post('https://panel.test/super', $params)->assertRedirect();
             $this->assertSame('registered #51', Platform::table('orders')->value('status'));
@@ -113,7 +149,7 @@ class PlatformTest extends TestCase
         $url = 'https://panel.test/super';
         $data = ['action' => 'design', 'design' => 'luxury', 'domain' => 'office.test'];
         $this->post($url, $data)->assertForbidden();
-        $this->post($url, ['action' => 'login', 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
+        $this->post($url, ['action' => 'login', 'otp' => $this->otp, 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
         $this->withSession(['operator' => 1])->get($url)->assertSee('https://main.test/preview/modern');
         $this->withSession(['operator' => 1])->post($url, $data)->assertRedirect()->assertSessionHasNoErrors();
         $agency = Platform::table('agencies')->first();
@@ -126,7 +162,7 @@ class PlatformTest extends TestCase
     {
         Platform::table('agencies')->update(['domain' => 'localhost', 'legacy' => true]);
         $panel = 'https://panel.test/super';
-        $this->post($panel, ['action' => 'login', 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
+        $this->post($panel, ['action' => 'login', 'otp' => $this->otp, 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
         foreach (['modern', 'luxury', 'classic'] as $design) {
             $this->withSession(['operator' => 1])->post($panel, [
                 'action' => 'design', 'domain' => 'localhost', 'design' => $design,
@@ -155,7 +191,7 @@ class PlatformTest extends TestCase
     {
         $url = 'https://panel.test/super';
         $this->get($url)->assertOk()->assertDontSee('office.test');
-        $this->post($url, ['action' => 'login', 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
+        $this->post($url, ['action' => 'login', 'otp' => $this->otp, 'email' => 'operator@test.com', 'password' => 'secret'])->assertRedirect();
         $this->withSession(['operator' => 1])->get($url)->assertOk()->assertSee('office.test');
         foreach (['plan', 'payment', 'support', 'suspend'] as $action) {
             $response = $this->withSession(['operator' => 1])->post($url, ['domain' => 'office.test', 'action' => $action,

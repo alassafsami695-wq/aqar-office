@@ -58,6 +58,7 @@ export function VehicleFilters({
   const [pending, startTransition] = useTransition();
   const luxury = useDesign()==="luxury";
   const [open, setOpen] = useState(false);
+  const [purpose, setPurpose] = useState(current.listing_type || "");
   const [brand, setBrand] = useState(current.brand || "");
   const [model, setModel] = useState(current.model || "");
 
@@ -116,7 +117,7 @@ export function VehicleFilters({
   }
 
   return (
-    <form onSubmit={onSubmit} className="card overflow-hidden" aria-label="فلترة السيارات للبيع">
+    <form onSubmit={onSubmit} className="card overflow-hidden" aria-label="فلترة السيارات">
       {/* رأس اللوحة (زر للجوال) */}
       <button
         type="button"
@@ -141,6 +142,20 @@ export function VehicleFilters({
 
       <div className={cn("border-t border-line px-4 pb-4 pt-4", open ? "block" : luxury?"hidden":"hidden lg:block")}>
         <div className="space-y-4">
+          <label className="label">الغرض
+            <select className="field" name="listing_type" value={purpose} onChange={event => setPurpose(event.target.value)}>
+              <option value="">كل السيارات</option>
+              <option value="sale">للبيع</option>
+              <option value="rent">للإيجار</option>
+            </select>
+          </label>
+          {purpose === "rent" && <label className="label">فترة الإيجار
+            <select className="field" name="rent_period" defaultValue={current.rent_period || ""}>
+              <option value="">كل الفترات</option>
+              <option value="hour">ساعة</option><option value="day">يوم</option>
+              <option value="week">أسبوع</option><option value="month">شهر</option><option value="year">سنة</option>
+            </select>
+          </label>}
           {/* البحث النصي */}
           <div>
             <label htmlFor="vf-q" className="label">
@@ -288,7 +303,7 @@ export function VehicleFilters({
 
           {/* السعر */}
           <div>
-            <label className="label">السعر (اختياري — كاش)</label>
+            <label className="label">السعر</label>
             <div className="grid grid-cols-3 gap-2">
               <select
                 name="currency"

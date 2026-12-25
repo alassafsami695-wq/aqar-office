@@ -14,7 +14,6 @@ use App\Http\Resources\Api\V1\VehicleCardResource;
 use App\Http\Resources\Api\V1\VehicleDetailResource;
 use App\Models\Vehicle;
 use App\Services\EventTracker;
-use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,11 +22,15 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class VehicleController extends Controller
 {
     /**
-     * قائمة السيارات (جديد ومستعمل — كاش فقط) مع الفلاتر.
+     * قائمة السيارات (بيع وإيجار) مع الفلاتر.
      * GET /api/v1/vehicles
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $request->validate([
+            'listing_type' => 'nullable|in:sale,rent',
+            'rent_period' => ['nullable', 'prohibited_if:listing_type,sale', \Illuminate\Validation\Rule::in(array_keys(Vehicle::PERIODS))],
+        ]);
         $query = Vehicle::query()->with(['brand', 'vehicleModel', 'governorate', 'area', 'media']);
 
         if ($request->boolean('sold_archive')) {
@@ -42,11 +45,16 @@ class VehicleController extends Controller
             }
         }
 
+        foreach (['listing_type', 'rent_period'] as $filter) {
+            if ($request->filled($filter)) {
+                $query->where($filter, $request->query($filter));
+            }
+        }
         $this->applyFilters($query, $request);
 
         match ((string) $request->query('sort', 'newest')) {
-            'price_asc' => $query->orderByRaw('price IS NULL')->orderBy('price'),
-            'price_desc' => $query->orderByRaw('price IS NULL')->orderByDesc('price'),
+            'price_asc' => $query->orderByRaw('price IS NULL')->orderBy('currency')->orderBy('listing_type')->orderBy('rent_period')->orderBy('price'),
+            'price_desc' => $query->orderByRaw('price IS NULL')->orderBy('currency')->orderBy('listing_type')->orderBy('rent_period')->orderByDesc('price'),
             'year_desc' => $query->orderByRaw('year IS NULL')->orderByDesc('year'),
             'year_asc' => $query->orderByRaw('year IS NULL')->orderBy('year'),
             'mileage_asc' => $query->orderByRaw('mileage IS NULL')->orderBy('mileage'),
@@ -58,7 +66,7 @@ class VehicleController extends Controller
         $perPage = (int) $request->query('per_page', 12);
         $perPage = max(1, min($perPage, 48));
 
-        return VehicleCardResource::collection($query->paginate($perPage)->withQueryString());
+        return VehicleCardResource::collection($query->orderByDesc('id')->paginate($perPage)->withQueryString());
     }
 
     /**
@@ -76,6 +84,7 @@ class VehicleController extends Controller
         $similar = Vehicle::query()
             ->with(['brand', 'vehicleModel', 'governorate', 'area', 'media'])
             ->listed()
+            ->where('listing_type', $vehicle->listing_type)
             ->where('id', '!=', $vehicle->id)
             ->orderByRaw('vehicle_brand_id = ? DESC', [$vehicle->vehicle_brand_id])
             ->orderByRaw('`condition` = ? DESC', [$vehicle->condition?->value ?? 'used'])
@@ -165,24 +174,7 @@ class VehicleController extends Controller
         }
 
         // السعر: عند تمرير حد سعري نستبعد السيارات المخفية السعر ونطابق العملة
-        if ($request->filled('min_price') || $request->filled('max_price')) {
-            $defaultCurrency = Settings::defaultCurrency()->value;
-            $currency = strtoupper((string) $request->query('currency', $defaultCurrency));
-
-            if (! in_array($currency, Currency::values(), true)) {
-                $currency = $defaultCurrency;
-            }
-
-            $query->whereNotNull('price')->where('currency', $currency);
-
-            if ($request->filled('min_price')) {
-                $query->where('price', '>=', (float) $request->query('min_price'));
-            }
-
-            if ($request->filled('max_price')) {
-                $query->where('price', '<=', (float) $request->query('max_price'));
-            }
-        }
+        \App\Support\ListingPrice::filter($query, $request);
 
         if ($request->filled('min_mileage')) {
             $query->whereNotNull('mileage')->where('mileage', '>=', (int) $request->query('min_mileage'));

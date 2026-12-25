@@ -11,6 +11,8 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable implements FilamentUser
 {
+    use Concerns\OfficeOwned;
+
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 
@@ -26,7 +28,7 @@ class User extends Authenticatable implements FilamentUser
 
     protected $hidden = [
         'password',
-        'remember_token',
+        'office_id', 'remember_token', 'mfa_secret', 'mfa_recovery', 'last_otp',
     ];
 
     protected function casts(): array
@@ -37,6 +39,31 @@ class User extends Authenticatable implements FilamentUser
             'role' => UserRole::class,
             'is_active' => 'boolean',
         ];
+    }
+
+    public function getEmailForPasswordReset(): string
+    {
+        // Laravel uses this value as the lookup key in password_reset_tokens.
+        return config('platform.shared')
+            ? hash('sha256', \App\Support\Platform::officeId().'|'.strtolower($this->email))
+            : $this->email;
+    }
+
+    public function sessionVersion(): string
+    {
+        return hash('sha256', implode('|', [
+            $this->getConnection()->getDatabaseName(), $this->id, $this->password,
+            $this->role->value, $this->email, $this->mfa_secret, $this->getRememberToken(),
+        ]));
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user) {
+            if ($user->isDirty(['role', 'is_active', 'password', 'email', 'mfa_secret'])) {
+                $user->setRememberToken(\Illuminate\Support\Str::random(60));
+            }
+        });
     }
 
     public function isAdmin(): bool

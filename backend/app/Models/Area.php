@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Area extends Model
 {
+    use Concerns\OfficeOwned;
+
     use HasAutoSlug;
 
     /** @var array<int, string> */

@@ -8,33 +8,38 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleBrand;
 use App\Support\Settings;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/**
- * اختبار دخاني (Smoke Test) لصفحات لوحة التحكم (Filament).
- * يعمل على قاعدة البيانات المُعبّأة مسبقاً — يتخطى نفسه تلقائياً إذا كانت فارغة.
- *
- * للتشغيل على قاعدة بيانات MySQL المحلية:
- *   $env:DB_CONNECTION='mysql'; $env:DB_PORT='3307'; $env:DB_DATABASE='aqar_office'; php artisan test --filter=AdminSmokeTest
- */
 class AdminSmokeTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        if (config('database.default') !== 'sqlite' || config('database.connections.sqlite.database') !== ':memory:'
+            || config('database.connections.sqlite.url')) {
+            throw new \RuntimeException('Admin smoke tests require in-memory SQLite.');
+        }
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
-
-        if (! Schema::hasTable('users')) {
-            $this->markTestSkipped('قاعدة البيانات غير مهيأة (نفّذ php artisan migrate --seed أولاً).');
-        }
-
-        $admin = User::query()->where('email', 'admin@aqar.test')->first();
-
-        if (! $admin) {
-            $this->markTestSkipped('حساب المدير admin@aqar.test غير موجود (نفّذ php artisan db:seed).');
-        }
-
-        $this->actingAs($admin);
+        Storage::fake('public');
+        Settings::resetLoaded();
+        $admin = User::factory()->create(['email' => 'admin@aqar.test', 'role' => 'admin', 'is_active' => true]);
+        User::factory()->create(['email' => 'agent@aqar.test', 'role' => 'agent', 'is_active' => true]);
+        $sample = ['name_ar' => 'Demo', 'slug' => 'demo'];
+        $place = \App\Models\Governorate::create($sample);
+        $type = \App\Models\PropertyType::create($sample);
+        $brand = VehicleBrand::create($sample);
+        $listing = ['title' => 'Demo', 'governorate_id' => $place->id];
+        Project::create($listing + ['slug' => 'demo']);
+        Property::create($listing + ['property_type_id' => $type->id, 'ownership_type' => 'green_tabo']);
+        Vehicle::create($listing + ['vehicle_brand_id' => $brand->id]);
+        $this->actingAs($admin)->withSession(['account_version' => $admin->sessionVersion()]);
     }
 
     public function test_admin_panel_pages_render_successfully(): void
@@ -170,6 +175,19 @@ class AdminSmokeTest extends TestCase
         $vehicle->delete();
     }
 
+    public function test_office_owner_cannot_submit_appearance_settings(): void
+    {
+        $page = \Livewire\Livewire::test(\App\Filament\Pages\SettingsPage::class);
+        $keys = ['primary_color', 'accent_color', 'background_color', 'dark_background_color', 'font_family', 'office_logo', 'design'];
+        foreach ($keys as $key) {
+            $page->assertFormFieldDoesNotExist($key);
+        }
+        $page->set('data.primary_color', '#654321')->set('data.font_family', 'Tajawal')
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertSame(Settings::DEFAULTS['primary_color'], Settings::get('primary_color'));
+        $this->assertSame('', Settings::get('font_family'));
+    }
+
     public function test_office_owner_can_choose_default_currency_for_prices(): void
     {
         $original = Settings::defaultCurrency()->value;
@@ -213,7 +231,7 @@ class AdminSmokeTest extends TestCase
     public function test_agent_cannot_access_settings_or_users(): void
     {
         $agent = User::query()->where('email', 'agent@aqar.test')->firstOrFail();
-        $this->actingAs($agent);
+        $this->actingAs($agent)->withSession(['account_version' => $agent->sessionVersion()]);
 
         $this->get('/admin/properties')->assertStatus(200);
         $this->get('/admin/settings')->assertStatus(403);

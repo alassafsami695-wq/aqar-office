@@ -119,6 +119,9 @@ class PropertyResource extends Resource
                                             ->label('عقار مميز')
                                             ->helperText('يظهر في قسم «عقارات مختارة» بالصفحة الرئيسية.'),
 
+                                        Forms\Components\Toggle::make('is_rented')
+                                            ->label('مؤجّر حالياً')->visible(fn (Get $get) => $get('listing_type') === 'rent')
+                                            ->helperText('يُوقَف النشر. أعد نشر المسودة بعد انتهاء الإيجار.'),
                                         Forms\Components\Toggle::make('is_published')
                                             ->label('منشور على الموقع')
                                             ->default(true),
@@ -195,7 +198,7 @@ class PropertyResource extends Resource
                                         Forms\Components\TextInput::make('price')
                                             ->label('السعر')
                                             ->numeric()
-                                            ->minValue(0)
+                                            ->minValue(0.01)
                                             ->step('0.01')
                                             ->nullable()
                                             ->placeholder('اتركه فارغاً لإخفاء السعر')
@@ -536,7 +539,7 @@ class PropertyResource extends Resource
                         ->label('تعيين كـ «مباع»')
                         ->icon('heroicon-o-banknotes')
                         ->color('gray')
-                        ->visible(fn (Property $record) => $record->status !== PropertyStatus::Sold)
+                        ->visible(fn (Property $record) => $record->listing_type !== ListingType::Rent && $record->status !== PropertyStatus::Sold)
                         ->form([
                             Forms\Components\Toggle::make('archive')
                                 ->label('أرشفته وعرضه في صفحة «إنجازاتنا / أرشيف المبيعات»')

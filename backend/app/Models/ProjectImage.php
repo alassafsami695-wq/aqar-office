@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProjectImage extends Model
 {
+    use Concerns\OfficeOwned;
+
     protected $fillable = ['project_id', 'path', 'thumb_path', 'sort_order'];
 
     protected function casts(): array

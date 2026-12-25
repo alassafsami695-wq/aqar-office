@@ -21,11 +21,21 @@ use Illuminate\Support\Str;
 
 class Vehicle extends Model
 {
+    use Concerns\OfficeOwned;
+
+    public const PERIODS = [
+        'hour' => 'ساعة', 'day' => 'يوم', 'week' => 'أسبوع',
+        'month' => 'شهر', 'year' => 'سنة',
+    ];
+
+    protected $attributes = ['listing_type' => 'sale'];
+
     protected $fillable = [
         'code', 'slug', 'title', 'description',
         'vehicle_brand_id', 'vehicle_model_id', 'year',
         'condition', 'status',
-        'price', 'currency', 'negotiable',
+        'min_rental_duration', 'deposit_amount', 'mileage_limit', 'is_rented',
+        'listing_type', 'rent_period', 'price', 'currency', 'negotiable',
         'mileage', 'transmission', 'fuel_type', 'body_type', 'engine_capacity', 'color',
         'governorate_id', 'area_id', 'address', 'latitude', 'longitude',
         'is_featured', 'is_published', 'is_archived', 'published_at',
@@ -40,6 +50,8 @@ class Vehicle extends Model
             'transmission' => TransmissionType::class,
             'fuel_type' => FuelType::class,
             'body_type' => BodyType::class,
+            'is_rented' => 'boolean',
+            'deposit_amount' => 'decimal:2',
             'price' => 'decimal:2',
             'year' => 'integer',
             'mileage' => 'integer',
@@ -60,6 +72,35 @@ class Vehicle extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (Vehicle $vehicle) {
+            if ($vehicle->isDirty(['vehicle_model_id', 'vehicle_brand_id']) && $vehicle->vehicle_model_id &&
+                ! VehicleModel::whereKey($vehicle->vehicle_model_id)->where('vehicle_brand_id', $vehicle->vehicle_brand_id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['vehicle_model_id' => 'Invalid model for this brand.']);
+            }
+            if ($vehicle->isDirty('price') && $vehicle->price !== null) {
+                validator($vehicle->getAttributes(), ['price' => ['numeric', 'gt:0', 'regex:/^[0-9]{1,16}(\.[0-9]{1,2})?$/D']])->validate();
+            }
+            if ($vehicle->is_rented || $vehicle->getOriginal('is_rented')) {
+                $vehicle->is_published = false;
+            }
+            if ($vehicle->listing_type === 'sale') {
+                $vehicle->is_rented = false;
+                $vehicle->min_rental_duration = $vehicle->deposit_amount = $vehicle->mileage_limit = null;
+                $vehicle->rent_period = null;
+                return;
+            }
+            validator($vehicle->getAttributes(), [
+                'listing_type' => 'required|in:rent',
+                'rent_period' => ['required', \Illuminate\Validation\Rule::in(array_keys(self::PERIODS))],
+                'price' => ['required', 'regex:/^[0-9]{1,16}(\.[0-9]{1,2})?$/D', 'numeric', 'gt:0'],
+                'status' => 'sometimes|in:available,reserved',
+                'is_archived' => 'sometimes|declined',
+                'deposit_amount' => ['nullable', 'regex:/^[0-9]{1,16}(\.[0-9]{1,2})?$/D'],
+                'min_rental_duration' => 'nullable|integer|min:1|max:1000000',
+                'mileage_limit' => 'nullable|integer|min:1|max:1000000',
+            ])->validate();
+        });
+
         static::creating(function (Vehicle $vehicle) {
             if (empty($vehicle->slug)) {
                 $vehicle->slug = 'tmp-'.Str::random(16);
@@ -196,7 +237,11 @@ class Vehicle extends Model
 
     public function priceFormatted(): ?string
     {
-        return PriceFormatter::format($this->price, $this->currency);
+        $price = PriceFormatter::format($this->price, $this->currency);
+
+        return $price && $this->listing_type === 'rent'
+            ? $price.' / '.self::PERIODS[$this->rent_period]
+            : $price;
     }
 
     /** الصورة الرئيسية (is_cover) أو أول صورة. */

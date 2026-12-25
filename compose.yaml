@@ -1,0 +1,104 @@
+name: aqar-shared
+x-api: &api
+  build:
+    context: .
+    dockerfile: infra/php.Dockerfile
+  image: aqar-api:local
+  environment:
+    APP_KEY: ${APP_KEY:?generate APP_KEY}
+    APP_ENV: local
+    APP_DEBUG: "false"
+    APP_URL: http://localhost:3080
+    FRONTEND_URL: http://localhost:3080
+    PLATFORM_SHARED_MYSQL: "true"
+    PLATFORM_DOMAIN: localhost
+    PLATFORM_VERIFIED_DOMAINS: ${PLATFORM_VERIFIED_DOMAINS:-}
+    PLATFORM_PROXY_KEY: ${PLATFORM_PROXY_KEY:?generate proxy key}
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_DATABASE: aqar_shared
+    DB_USERNAME: aqar
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    QUEUE_CONNECTION: sync
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    REDIS_HOST: redis
+    MAIL_MAILER: smtp
+    MAIL_HOST: mail
+    MAIL_PORT: 1025
+    AWS_ACCESS_KEY_ID: aqarlocal
+    AWS_SECRET_ACCESS_KEY: ${OBJECT_SECRET:?set OBJECT_SECRET}
+    AWS_BUCKET: aqar
+    AWS_ENDPOINT: http://minio:9000
+    AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    AWS_DEFAULT_REGION: us-east-1
+  depends_on:
+    mysql: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: aqar_shared
+      MYSQL_USER: aqar
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set a separate DB_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes: [mysql_data:/var/lib/mysql]
+    ports: ["127.0.0.1:53306:3306"]
+    healthcheck:
+      test: ["CMD-SHELL","mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4.6-alpine
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    environment:
+      MINIO_ROOT_USER: aqarlocal
+      MINIO_ROOT_PASSWORD: ${OBJECT_SECRET}
+    command: server /data --console-address ":9001"
+    ports: ["127.0.0.1:19000:9000","127.0.0.1:19001:9001"]
+    volumes: [objects:/data]
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports: ["127.0.0.1:18025:8025"]
+  api:
+    <<: *api
+    volumes: [uploads:/app/storage/app]
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports: ["127.0.0.1:8088:8000"]
+  worker:
+    profiles: ["async"]
+    <<: *api
+    command: php artisan queue:work --tries=3 --timeout=90
+  scheduler:
+    <<: *api
+    command: php artisan schedule:work
+  web:
+    image: node:22.21.1-bookworm-slim
+    working_dir: /web
+    environment:
+      API_URL: http://api:8000
+      PLATFORM_DOMAIN: localhost
+      PLATFORM_PROXY_KEY: ${PLATFORM_PROXY_KEY}
+      PLATFORM_SHARED_MYSQL: "true"
+    volumes:
+      - ./frontend:/web
+      - web_deps:/web/node_modules
+      - web_cache:/web/.next
+    ports: ["127.0.0.1:3080:3000"]
+    command: sh -c "npm ci && npm run dev -- --hostname 0.0.0.0"
+volumes:
+  mysql_data:
+  uploads:
+  redis:
+  objects:
+  web_deps:
+  web_cache:

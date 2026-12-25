@@ -13,15 +13,17 @@ import { Pagination } from "@/components/Pagination";
 import { EmptyState } from "@/components/SectionHeading";
 
 export const metadata: Metadata = {
-  title: "سيارات للبيع — جديد ومستعمل | كاش فقط",
+  title: "سيارات للبيع والإيجار — جديد ومستعمل",
   description:
-    "تصفّح سيارات للبيع جديدة ومستعملة في سوريا: جميع الماركات والموديلات، مع فلاتر حسب الماركة والموديل والسنة والممشى وناقل الحركة ونوع الوقود والهيكل والسعر — الدفع كاش فقط.",
+    "تصفّح سيارات للبيع والإيجار جديدة ومستعملة في سوريا: جميع الماركات والموديلات، مع فلاتر حسب الماركة والموديل والسنة والممشى وناقل الحركة ونوع الوقود والهيكل والسعر.",
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const ALLOWED_KEYS = [
   "q",
+  "listing_type",
+  "rent_period",
   "brand",
   "model",
   "governorate",
@@ -78,11 +80,11 @@ export default async function CarsPage({ searchParams }: { searchParams: SearchP
 
   const conditionHeading =
     current.condition === "new"
-      ? "سيارات جديدة للبيع"
+      ? "سيارات جديدة"
       : current.condition === "used"
-        ? "سيارات مستعملة للبيع"
+        ? "سيارات مستعملة"
         : null;
-  let heading = conditionHeading || "سيارات للبيع";
+  let heading = (conditionHeading || "سيارات") + (current.listing_type === "rent" ? " للإيجار" : current.listing_type === "sale" ? " للبيع" : " للبيع والإيجار");
   if (selectedBrand) heading += ` — ${selectedBrand.name_ar}`;
   if (selectedModel) heading += ` ${selectedModel.name_ar}`;
   if (areaName) heading += ` في ${areaName}`;
@@ -97,10 +99,10 @@ export default async function CarsPage({ searchParams }: { searchParams: SearchP
         title={heading}
         description={
           result.meta.total > 0
-            ? `${result.meta.total} سيارة متاحة لدى ${settings.office_name} — جديدة ومستعملة بأسعار واضحة ومواصفات كاملة. البيع كاش فقط.`
-            : "ابحث بين السيارات المتاحة للبيع (جديد ومستعمل) حسب الماركة والموديل والسنة والممشى والمواصفات والسعر — البيع كاش فقط."
+            ? `${result.meta.total} سيارة متاحة لدى ${settings.office_name} — جديدة ومستعملة بأسعار واضحة ومواصفات كاملة.`
+            : "ابحث بين السيارات المتاحة (جديد ومستعمل) حسب الماركة والموديل والسنة والممشى والمواصفات والسعر."
         }
-        crumbs={[{ label: "سيارات للبيع" }]}
+        crumbs={[{ label: "سيارات للبيع والإيجار" }]}
       >
         <div className="mt-5 flex flex-wrap items-center gap-2.5 text-[12px] font-bold">
           <span className="chip border border-white/15 bg-white/10 text-white backdrop-blur">
@@ -109,7 +111,7 @@ export default async function CarsPage({ searchParams }: { searchParams: SearchP
           </span>
           <span className="chip border border-white/15 bg-white/10 text-white backdrop-blur">
             <Banknote className="size-3.5 text-accent" />
-            الدفع كاش فقط
+            بيع وإيجار
           </span>
           <span className="chip border border-white/15 bg-white/10 text-white backdrop-blur">
             <BadgeCheck className="size-3.5 text-accent" />
@@ -176,7 +178,7 @@ export default async function CarsPage({ searchParams }: { searchParams: SearchP
                     <a
                       href={waLink(
                         settings.whatsapp_number,
-                        `مرحباً ${settings.office_name}، أبحث عن سيارة للبيع وأرغب بمساعدتكم.`,
+                        `مرحباً ${settings.office_name}، أبحث عن سيارة وأرغب بمساعدتكم.`,
                       )}
                       target="_blank"
                       rel="noopener noreferrer"

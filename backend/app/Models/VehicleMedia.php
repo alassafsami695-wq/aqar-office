@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VehicleMedia extends Model
 {
+    use Concerns\OfficeOwned;
+
     protected $fillable = [
         'vehicle_id', 'type', 'path', 'thumb_path', 'external_url',
         'original_name', 'mime', 'size', 'is_cover', 'sort_order',

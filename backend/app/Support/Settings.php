@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 class Settings
 {
     public const DEFAULTS = [
+        'publish_coordinates' => '0',
         'enable_projects' => '1',
         'enable_vehicles' => '1',
         'enable_properties' => '1',
@@ -19,6 +20,7 @@ class Settings
         'office_name' => 'مكتب الشام العقاري',
         'office_tagline' => 'خبرة عقارية موثوقة في سوريا',
         'office_logo' => null,
+        'font_family' => '',
         'primary_color' => '#0b5d4e',
         'accent_color' => '#c8963e',
         'background_color' => '#f7f4ee',
@@ -60,7 +62,7 @@ class Settings
     /** @var array<string, string> */
     public const GROUPS = [
         'office_name' => 'brand', 'office_tagline' => 'brand', 'office_logo' => 'brand',
-        'primary_color' => 'brand', 'accent_color' => 'brand',
+        'font_family' => 'brand', 'primary_color' => 'brand', 'accent_color' => 'brand',
         'background_color' => 'brand', 'dark_background_color' => 'brand',
 
         'default_currency' => 'currency',
@@ -164,6 +166,7 @@ class Settings
             'default_currency' => self::defaultCurrency()->value,
             'office_tagline' => (string) $all['office_tagline'],
             'office_logo' => self::mediaUrl($all['office_logo'] ?? null),
+            'font_family' => (string) $all['font_family'],
             'primary_color' => (string) $all['primary_color'],
             'accent_color' => (string) $all['accent_color'],
             'background_color' => (string) $all['background_color'],

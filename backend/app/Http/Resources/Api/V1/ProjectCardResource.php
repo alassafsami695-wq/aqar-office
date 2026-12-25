@@ -45,8 +45,8 @@ class ProjectCardResource extends JsonResource
                 'slug' => $p->area->slug,
             ] : null,
             'address' => $p->address,
-            'latitude' => $p->latitude,
-            'longitude' => $p->longitude,
+            'latitude' => \App\Support\Settings::get('publish_coordinates') ? $p->latitude : null,
+            'longitude' => \App\Support\Settings::get('publish_coordinates') ? $p->longitude : null,
             'cover' => $p->coverUrl() ? [
                 'thumb' => \App\Models\PropertyMedia::toUrl($p->images->first()?->thumb_path ?? $p->cover_image),
                 'large' => $p->coverUrl(),

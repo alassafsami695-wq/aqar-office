@@ -36,11 +36,11 @@ class VehicleResource extends Resource
 
     protected static ?string $navigationGroup = 'السيارات';
 
-    protected static ?string $navigationLabel = 'سيارات للبيع';
+    protected static ?string $navigationLabel = 'السيارات';
 
     protected static ?string $modelLabel = 'سيارة';
 
-    protected static ?string $pluralModelLabel = 'سيارات للبيع';
+    protected static ?string $pluralModelLabel = 'السيارات';
 
     protected static ?int $navigationSort = 3;
 
@@ -153,7 +153,8 @@ class VehicleResource extends Resource
 
                                         Forms\Components\Select::make('status')
                                             ->label('حالة التوفر')
-                                            ->options(VehicleStatus::options())
+                                            ->options(fn (Get $get) => $get('listing_type') === 'rent'
+                                                ? array_diff_key(VehicleStatus::options(), ['sold' => true]) : VehicleStatus::options())
                                             ->default(VehicleStatus::Available->value)
                                             ->required()
                                             ->live()
@@ -168,7 +169,7 @@ class VehicleResource extends Resource
 
                                         Forms\Components\Toggle::make('is_featured')
                                             ->label('سيارة مميزة')
-                                            ->helperText('تظهر في قسم «سيارات للبيع» المميز على الصفحة الرئيسية.'),
+                                            ->helperText('تظهر في قسم «السيارات» المميز على الصفحة الرئيسية.'),
 
                                         Forms\Components\Toggle::make('is_published')
                                             ->label('منشورة على الموقع')
@@ -288,16 +289,33 @@ class VehicleResource extends Resource
                         // =====================================================
                         // 3) السعر (كاش فقط)
                         // =====================================================
-                        Forms\Components\Tabs\Tab::make('السعر (كاش)')
+                        Forms\Components\Tabs\Tab::make('السعر والغرض')
                             ->icon('heroicon-o-banknotes')
                             ->schema([
                                 Forms\Components\Section::make('السعر')
-                                    ->description('البيع كاش فقط — لا يوجد نظام أقساط للسيارات. حقل السعر اختياري: إذا تُرك فارغاً سيظهر للزائر «السعر عند التواصل».')
+                                    ->description('حدد سعر الإيجار لكل فترة. يمكن إخفاء سعر البيع.')
                                     ->schema([
+                                        Forms\Components\Select::make('listing_type')
+                                            ->label('الغرض')->options(['sale' => 'بيع', 'rent' => 'إيجار'])
+                                            ->default('sale')->required()->live(),
+                                        Forms\Components\Select::make('rent_period')
+                                            ->label('فترة الإيجار')->options(Vehicle::PERIODS)
+                                            ->visible(fn (Get $get) => $get('listing_type') === 'rent')->required(),
+                                        Forms\Components\Group::make([
+                                            Forms\Components\TextInput::make('min_rental_duration')
+                                                ->label('أقل مدة بعدد الفترات')->integer()->minValue(1)->maxValue(1000000),
+                                            Forms\Components\TextInput::make('deposit_amount')
+                                                ->label('التأمين بعملة الإعلان')->numeric()->minValue(0)->step('0.01'),
+                                            Forms\Components\TextInput::make('mileage_limit')
+                                                ->label('حد المسافة لكل فترة (كم)')->integer()->minValue(1)->maxValue(1000000),
+                                            Forms\Components\Toggle::make('is_rented')
+                                                ->label('مؤجّرة حالياً')->helperText('يُوقَف النشر. أعد نشر المسودة بعد انتهاء الإيجار.'),
+                                        ])->visible(fn (Get $get) => $get('listing_type') === 'rent')->columns(2)->columnSpanFull(),
                                         Forms\Components\TextInput::make('price')
                                             ->label('السعر')
+                                            ->required(fn (Get $get) => $get('listing_type') === 'rent')
                                             ->numeric()
-                                            ->minValue(0)
+                                            ->minValue(0.01)
                                             ->step('0.01')
                                             ->nullable()
                                             ->placeholder('اتركه فارغاً لإخفاء السعر')
@@ -318,7 +336,7 @@ class VehicleResource extends Resource
 
                                         Forms\Components\Placeholder::make('payment_note')
                                             ->label('طريقة الدفع')
-                                            ->content('كاش فقط — عند التسليم.'),
+                                            ->content(fn (Get $get) => $get('listing_type') === 'rent' ? 'حسب فترة الإيجار' : 'كاش فقط — عند التسليم.'),
                                     ])
                                     ->columns(4),
                             ]),
@@ -546,7 +564,7 @@ class VehicleResource extends Resource
                         ->label('تعيين كـ «مباعة»')
                         ->icon('heroicon-o-banknotes')
                         ->color('gray')
-                        ->visible(fn (Vehicle $record) => $record->status !== VehicleStatus::Sold)
+                        ->visible(fn (Vehicle $record) => $record->listing_type === 'sale' && $record->status !== VehicleStatus::Sold)
                         ->form([
                             Forms\Components\Toggle::make('archive')
                                 ->label('أرشفتها وعرضها في صفحة «سيارات مُباعة»')

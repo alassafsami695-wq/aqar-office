@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProjectInstallment extends Model
 {
+    use Concerns\OfficeOwned;
+
     protected $fillable = ['project_id', 'label', 'percentage', 'amount', 'due_note', 'sort_order'];
 
     protected function casts(): array

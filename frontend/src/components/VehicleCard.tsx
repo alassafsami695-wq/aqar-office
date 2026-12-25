@@ -72,7 +72,7 @@ export function VehicleCard({
 
   if(settings.design==="luxury"||settings.design==="modern") return <CatalogCard
     design={settings.design} href={href} cover={cover} title={v.title}
-    status={v.is_sold?"مباعة":v.status==="reserved"?"محجوزة":v.condition_label||"للبيع"} location={location}
+    status={v.is_sold?"مباعة":v.status==="reserved"?"محجوزة":v.listing_type==="rent"?"للإيجار":v.condition_label||"للبيع"} location={location}
     price={hidden?"السعر عند التواصل":v.price_formatted||""}
     facts={specs.map(spec=>spec.text)}
     contact={settings.whatsapp_number?vehicleWhatsAppHref(settings,v,hidden?"price":"inquiry"):""}/>;
@@ -192,7 +192,7 @@ export function VehicleCard({
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-ink/50">
                 <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
                   <Banknote className="size-3.5" />
-                  الدفع كاش
+                  {v.listing_type === "rent" ? "للإيجار" : "الدفع كاش"}
                 </span>
                 {v.negotiable && <span className="font-bold text-accent-dark">قابل للتفاوض</span>}
               </p>
@@ -216,7 +216,7 @@ export function VehicleCard({
       <div className="flex items-center justify-between border-t border-line/70 bg-sand/50 px-4 py-2.5">
         <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-ink/50">
           <BadgeCheck className="size-4 text-brand" />
-          كاش فقط — بدون أقساط
+          {v.listing_type === "rent" ? "للإيجار" : "كاش فقط — بدون أقساط"}
         </span>
         <Link href={href} className="link-arrow text-[13px]">
           التفاصيل

@@ -62,14 +62,22 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const design=site.settings.design||"classic";
   const premium=design==="luxury";
   const modern=design==="modern";
-  const login=prefix&&!demo?"https://office-"+prefix.slice(1)+"."+process.env.PLATFORM_DOMAIN+"/login":"/login";
+  const login=process.env.PLATFORM_SHARED_MYSQL === "true" ? prefix + "/login" : prefix&&!demo?"https://office-"+prefix.slice(1)+"."+process.env.PLATFORM_DOMAIN+"/login":"/login";
   const { settings } = site;
-  const themeVars = buildThemeVars(premium?"#785827":modern?"#354bc6":settings.primary_color,
-    premium?"#cfac68":modern?"#10ab8a":settings.accent_color,
-    modern?"#f5f8ff":settings.background_color, settings.dark_background_color) as CSSProperties;
+  const font = settings.font_family;
+  const custom = font === "Cairo" || font === "Tajawal" || font === "Almarai";
+  const family = custom ? font : "Cairo";
+  const weights = family === "Almarai" ? "300;400;700;800" : family === "Tajawal" ? "400;500;700;800;900" : "400;500;600;700;800;900";
+  const themeVars = {
+    ...buildThemeVars(!custom && premium ? "#785827" : !custom && modern ? "#354bc6" : settings.primary_color,
+      !custom && premium ? "#cfac68" : !custom && modern ? "#10ab8a" : settings.accent_color,
+      !custom && modern ? "#f5f8ff" : settings.background_color, settings.dark_background_color),
+    "--font-cairo": family,
+    ...(custom && premium ? { "--gold": settings.accent_color } : {}),
+  } as CSSProperties;
 
   return (
-    <html data-prefix={prefix} data-design={design} lang="ar" dir="rtl" style={themeVars} suppressHydrationWarning>
+    <html data-custom={custom || undefined} data-prefix={prefix} data-design={design} lang="ar" dir="rtl" style={themeVars} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(() => {
           let mode;
@@ -79,14 +87,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         })();` }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
+          href={`https://fonts.googleapis.com/css2?family=${family}:wght@${weights}&display=swap`}
           rel="stylesheet"
         />
       </head>
       <body className="flex min-h-screen flex-col antialiased">
-        <StoreProvider prefix={prefix}><AppProviders prefix={prefix}><StoreDesign design={design}>
+        <StoreProvider prefix={prefix} localHome={!!process.env.LOCAL_SUPER_ADMIN_URL && !process.env.PLATFORM_DOMAIN}><AppProviders prefix={prefix}><StoreDesign design={design}>
           {demo && demo!=="platform"&&<div className="preview-bar">معاينة ببيانات تجريبية · <a href={String("/#designs")}>العودة إلى التصاميم</a></div>}
           <PublicOnly>{premium||modern?<DesignHeader s={settings}/>:demo!=="platform"&&<SiteHeader settings={settings} />}</PublicOnly>
           <main className="flex-1">{children}</main>
